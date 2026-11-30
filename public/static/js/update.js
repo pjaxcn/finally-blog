@@ -153,7 +153,11 @@
     panel.hidden = false;
     panel.innerHTML = '<div class="form-hint">正在检查…</div>';
 
-    fetch(toUrl('/admin/update/check'), {
+    // fresh=1：跳过服务端 10 分钟缓存，直连仓库拿最新版本
+    var url = toUrl('/admin/update/check');
+    url += (url.indexOf('?') === -1 ? '?' : '&') + 'fresh=1&_=' + Date.now();
+
+    fetch(url, {
       credentials: 'same-origin',
       headers: { 'X-Requested-With': 'XMLHttpRequest' }
     }).then(function (res) {

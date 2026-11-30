@@ -44,7 +44,10 @@ class Update extends Base
             ]);
         }
 
-        $raw = $this->versionFile($owner, $name);
+        // 手动点「检查更新」时带 fresh=1：跳过本地缓存，直连仓库拿最新版本
+        $force = (int)input('get.fresh', 0) === 1;
+
+        $raw = $this->versionFile($owner, $name, $force);
 
         if ($raw === null) {
             return json([
@@ -117,7 +120,7 @@ class Update extends Base
             return json(['code' => 1, 'message' => '程序里没有配置有效的仓库地址']);
         }
 
-        $raw = $this->versionFile($m[1], $m[2]);
+        $raw = $this->versionFile($m[1], $m[2], true);
 
         if ($raw === null) {
             return json(['code' => 1, 'message' => '读取 version.json 失败，无法升级']);
@@ -135,10 +138,15 @@ class Update extends Base
         return json((new Updater())->run($meta, $current));
     }
 
-    /** 读取仓库根目录的 version.json（公开仓库走 raw，带缓存） */
-    private function versionFile(string $owner, string $repo): ?string
+    /** 读取仓库根目录的 version.json（公开仓库走 raw，带缓存；$force 为真时先清缓存） */
+    private function versionFile(string $owner, string $repo, bool $force = false): ?string
     {
-        $key    = 'pjax_gh_version_' . md5($owner . '/' . $repo);
+        $key = 'pjax_gh_version_' . md5($owner . '/' . $repo);
+
+        if ($force) {
+            Cache::delete($key);
+        }
+
         $cached = Cache::get($key);
 
         if (is_string($cached) && $cached !== '') {

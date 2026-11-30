@@ -1,19 +1,19 @@
 {
   "name": "finally-blog",
-  "version": "1.8.8",
+  "version": "1.8.9",
   "released_at": "2026-12-01",
   "repo": "https://github.com/pjaxcn/finally-blog",
   "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
-  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.8/finally-blog-install-1.8.8.tar.gz",
-  "sha256": "68790ce51c3c8b67bafa9f3224763fab8db0b7f535b275054e986294498ecd8e",
-  "size": 826311,
+  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.9/finally-blog-install-1.8.9.tar.gz",
+  "sha256": "1438ef342541a8f370335ad7470aa523db7aea949a5ede8521b2b42130593bce",
+  "size": 826586,
   "min_version": "1.0.0",
   "migrations": [
     "1.8.1.sql",
     "1.8.7.sql"
   ],
   "changelog": [
-    "「程序更新」去掉“按小版本逐个升级 / 不要跨版本覆盖”的提示文案",
-    "已是最新版本时也展示版本详情：仓库、发布日期、当前版本与仓库最新版本、更新说明"
+    "手动点「检查更新」跳过 10 分钟缓存，发版后立即可见新版本",
+    "修复「刚发布新版本、后台仍提示已是最新」的问题"
   ]
 }
