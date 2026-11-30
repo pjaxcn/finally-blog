@@ -1,0 +1,13 @@
+{
+  "name": "finally-blog",
+  "version": "1.0.0",
+  "released_at": "2026-12-01",
+  "repo": "https://github.com/pjaxcn/finally-blog",
+  "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
+  "changelog": [
+    "首个版本：文章与笔记混排、Pjax、Markdown + 目录",
+    "话题与 emoji 混排、表情面板",
+    "账号密码 / QQ / 微信 / GitHub 登录",
+    "三种链接方式（自动 / 伪静态 / 兼容模式）"
+  ]
+}

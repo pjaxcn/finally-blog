@@ -38,7 +38,7 @@ class Setting extends Base
             'nav' => ['nav.bottom_tabs'],
             'storage' => ['storage.max_size'],
             'backup' => ['backup.keep_days'],
-            'update' => ['update.api', 'update.channel'],
+            'update' => ['update.api', 'update.repo', 'update.token', 'update.channel'],
         ];
     }
 

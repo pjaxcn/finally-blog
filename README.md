@@ -170,9 +170,21 @@ docker compose build && docker compose up -d
 ## 版本与更新
 
 - 版本号唯一来源：`config/version.php`
-- 后台「站点设置 → 系统 → 程序更新」可检查远程清单
-- 升级**按小版本逐个进行**（清单中 `from` 字段决定链路），不会跨大版本跳转
-- 每个版本升级前会备份数据库与文件，失败可回滚
+- 仓库根目录的 **`version.json`** 与版本号同步，作为对外公布的最新版本：
+
+```json
+{
+  "name": "finally-blog",
+  "version": "1.0.0",
+  "released_at": "2026-12-01",
+  "repo": "https://github.com/pjaxcn/finally-blog",
+  "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
+  "changelog": ["首个版本：文章与笔记混排、Pjax、Markdown + 目录"]
+}
+```
+
+- 后台「站点设置 → 系统 → 程序更新」里填 **仓库地址**（`https://github.com/pjaxcn/finally-blog`），点「检查更新」即可读取 `version.json` 比对版本；私有仓库再填一个只读 Token
+- 升级**按小版本逐个进行**，不会跨大版本跳转；更新完成后重新点一次「检查更新」，显示「已是最新版本」即表示更新成功
 
 ### 发版流程
 

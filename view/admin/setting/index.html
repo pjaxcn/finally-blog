@@ -446,9 +446,21 @@
                     </div>
 
                     <div class="form-group mt-16">
-                        <label>更新服务器地址</label>
-                        <input class="input input-block" name="settings[update.api]" value="{$flat.update_api}" placeholder="https://update.example.com/finally-blog/manifest.json">
-                        <div class="form-hint">填 manifest.json 的完整地址；留空表示不检查更新。</div>
+                        <label>仓库地址</label>
+                        <input class="input input-block" name="settings[update.repo]" value="{$flat.update_repo}" placeholder="https://github.com/pjaxcn/finally-blog">
+                        <div class="form-hint">读取仓库根目录的 <code>version.json</code> 里的版本号与更新说明。</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>仓库 Token（私有仓库必填）</label>
+                        <input class="input input-block" type="password" name="settings[update.token]" value="{$flat.update_token}" placeholder="ghp_xxx，公开仓库可留空" autocomplete="off">
+                        <div class="form-hint">只读权限即可（fine-grained 勾 Contents: Read）。会明文存在数据库，介意的话改用下面的自定义清单地址。</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>自定义清单地址（可选，优先于仓库地址）</label>
+                        <input class="input input-block" name="settings[update.api]" value="{$flat.update_api}" placeholder="https://example.com/finally-blog/manifest.json">
+                        <div class="form-hint">填了就按这个 manifest.json 走，支持按小版本逐个升级；留空则用上面的仓库地址。</div>
                     </div>
 
                     <div class="form-group">
