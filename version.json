@@ -1,19 +1,19 @@
 {
   "name": "finally-blog",
-  "version": "1.8.4",
+  "version": "1.8.5",
   "released_at": "2026-12-01",
   "repo": "https://github.com/pjaxcn/finally-blog",
   "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
-  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.4/finally-blog-install-1.8.4.tar.gz",
-  "sha256": "72968c4ddc0612f1419ad11d1a1526f355c7895dedb86781b9066b5ca8a5892a",
-  "size": 825470,
+  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.5/finally-blog-install-1.8.5.tar.gz",
+  "sha256": "8225f767fd9e006bd2ce60f9fd6b97f5bd055ba8e42a739c5e8828c0a5dfeae1",
+  "size": 824916,
   "min_version": "1.0.0",
   "migrations": [
     "1.8.1.sql"
   ],
   "changelog": [
-    "升级器解压改用系统 tar（纯 PHP 兜底），修复部分环境解压出 0 字节文件的问题",
-    "解压后新增内容校验：小于 1MB 直接中止，不会覆盖任何文件",
-    "备份永久保留：移除「备份保留天数」设置，不再按时长自动删除"
+    "「程序更新」提示文案改为：仓库地址为 github，如果更新不成功，请检查网络环境",
+    "升级器解压改用系统 tar + 纯 PHP 兜底，新增解压内容校验",
+    "备份永久保留"
   ]
 }

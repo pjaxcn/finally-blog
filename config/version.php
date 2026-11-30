@@ -6,7 +6,7 @@
 
 return [
     'name'    => 'finally-blog',
-    'version' => '1.8.4',
+    'version' => '1.8.5',
 
     // 程序源码仓库（写死，后台不需要填）
     'repo'    => 'https://github.com/pjaxcn/finally-blog',

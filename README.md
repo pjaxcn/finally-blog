@@ -1,6 +1,6 @@
 # Finally Blog
 
-**版本 1.8.4** · PHP 8.1+ · ThinkPHP 8 · **无需 Composer**
+**版本 1.8.5** · PHP 8.1+ · ThinkPHP 8 · **无需 Composer**
 
 一个轻量的个人博客系统：文章 + 笔记混排，前后台一体。代码即部署，解压即用。
 
@@ -66,8 +66,8 @@
 **方式二：仓库内 `dist/` 目录**
 
 ```
-dist/finally-blog-install-1.8.4.tar.gz    约 805 KB
-SHA256: 72968c4ddc0612f1419ad11d1a1526f355c7895dedb86781b9066b5ca8a5892a
+dist/finally-blog-install-1.8.5.tar.gz    约 805 KB
+SHA256: 8225f767fd9e006bd2ce60f9fd6b97f5bd055ba8e42a739c5e8828c0a5dfeae1
 ```
 
 ### 2. 解压到站点目录
@@ -248,6 +248,7 @@ powershell -ExecutionPolicy Bypass -File tools\release.ps1
 | 1.8.2 | 2026-12-01 | 升级确认改用站内弹窗（禁用原生 alert/confirm）；修复升级器写版本号误判 |
 | 1.8.3 | 2026-12-01 | 备份永久保留（移除保留天数设置，不再自动清理） |
 | 1.8.4 | 2026-12-01 | 修复升级器解压出空文件（改用系统 tar + 纯 PHP 兜底，并加内容校验） |
+| 1.8.5 | 2026-12-01 | 「程序更新」提示文案调整（仓库地址为 github，更新失败请检查网络） |
 
 ---
 
