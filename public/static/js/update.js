@@ -43,47 +43,38 @@
 
     var html = '';
 
+    // 已是最新：只给一行结论，不显示更新说明，也不显示任何后续提示
     if (!data.has_update) {
-      html += '<div class="alert alert-ok">已是最新版本（v' + esc(data.current) + '），无需更新。</div>';
-    } else {
-      html += '<div class="alert alert-warn">发现新版本：v' + esc(data.latest) +
-        '（当前 v' + esc(data.current) + '）</div>';
+      panel.innerHTML = '<div class="alert alert-ok">已是最新版本（v' + esc(data.current) + '）。</div>';
+      return;
     }
+
+    html += '<div class="alert alert-warn">发现新版本：v' + esc(data.latest) +
+      '（当前 v' + esc(data.current) + '）</div>';
 
     var items = (data.changelog || []).map(function (line) {
       return '<li>' + esc(line) + '</li>';
     }).join('');
 
-    // 无论是否已是最新，都展示这一版的详细信息
     html += '<div class="update-step">' +
       '<div class="between">' +
         '<strong>' + esc(data.repo || '') + '</strong>' +
         '<span class="tiny faint">' + esc(data.released_at || '') +
           (data.size ? ' · ' + sizeText(data.size) : '') + '</span>' +
       '</div>' +
-      '<div class="tiny faint" style="margin-top:6px">当前版本 v' + esc(data.current) +
-        ' · 仓库最新 v' + esc(data.latest) + '</div>' +
-      (items ? '<div class="tiny faint" style="margin-top:8px">更新说明</div>' +
-        '<ul class="update-changelog">' + items + '</ul>' : '') +
+      (items ? '<ul class="update-changelog">' + items + '</ul>' : '') +
       '</div>';
 
-    if (data.has_update) {
-      if (data.blocked) {
-        html += '<div class="alert alert-warn" style="margin-top:10px">当前版本 v' + esc(data.current) +
-          ' 低于允许自动升级的最低版本 v' + esc(data.min_version) + '，请手动按顺序升级。</div>';
-      } else if (data.can_update) {
-        html += '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button class="btn btn-primary btn-sm" type="button" data-update-apply>立即升级到 v' + esc(data.latest) + '</button>' +
-          (data.release_url ? '<a class="btn btn-ghost btn-sm" href="' + esc(data.release_url) + '" target="_blank" rel="noopener">手动下载</a>' : '') +
-          '</div>';
-        html += '<div class="form-hint" style="margin-top:8px">' +
-          '升级过程：下载 → 校验 SHA256 → 备份数据库与代码 → 覆盖文件 → 执行增量 SQL → 清缓存；失败会自动回滚。</div>';
-      } else {
-        html += '<div class="form-hint" style="margin-top:10px">' +
-          '这个版本没有提供自动升级包（缺 package/sha256），请到 Releases 手动下载覆盖。</div>';
-      }
+    if (data.blocked) {
+      html += '<div class="form-hint" style="margin-top:10px">当前版本低于允许自动升级的最低版本 v' +
+        esc(data.min_version) + '，请手动升级。</div>';
+    } else if (data.can_update) {
+      html += '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn btn-primary btn-sm" type="button" data-update-apply>立即升级到 v' + esc(data.latest) + '</button>' +
+        (data.release_url ? '<a class="btn btn-ghost btn-sm" href="' + esc(data.release_url) + '" target="_blank" rel="noopener">手动下载</a>' : '') +
+        '</div>';
     } else {
-      html += '<div class="form-hint" style="margin-top:10px">更新完成后再次检查，显示「已是最新版本」即表示更新成功。</div>';
+      html += '<div class="form-hint" style="margin-top:10px">这个版本没有提供自动升级包，请到 Releases 手动下载覆盖。</div>';
     }
 
     panel.innerHTML = html;
