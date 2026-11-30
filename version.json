@@ -1,20 +1,19 @@
 {
   "name": "finally-blog",
-  "version": "1.8.7",
+  "version": "1.8.8",
   "released_at": "2026-12-01",
   "repo": "https://github.com/pjaxcn/finally-blog",
   "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
-  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.7/finally-blog-install-1.8.7.tar.gz",
-  "sha256": "2b6d907694f42778f30a1eba0015b851bc77737d8506d1fb2f5c8c3603785e37",
-  "size": 826456,
+  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.8/finally-blog-install-1.8.8.tar.gz",
+  "sha256": "68790ce51c3c8b67bafa9f3224763fab8db0b7f535b275054e986294498ecd8e",
+  "size": 826311,
   "min_version": "1.0.0",
   "migrations": [
     "1.8.1.sql",
     "1.8.7.sql"
   ],
   "changelog": [
-    "工具下载支持前台可见与角色权限独立设置（游客 / 副站长 / 作者 / 注册用户）",
-    "前台列表与下载链接按权限过滤，无权访问返回 404",
-    "数据库增量脚本 1.8.7.sql：pjax_tool_files 增加 4 个可见性字段"
+    "「程序更新」去掉“按小版本逐个升级 / 不要跨版本覆盖”的提示文案",
+    "已是最新版本时也展示版本详情：仓库、发布日期、当前版本与仓库最新版本、更新说明"
   ]
 }

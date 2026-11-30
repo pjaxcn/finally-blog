@@ -54,13 +54,17 @@
       return '<li>' + esc(line) + '</li>';
     }).join('');
 
+    // 无论是否已是最新，都展示这一版的详细信息
     html += '<div class="update-step">' +
       '<div class="between">' +
         '<strong>' + esc(data.repo || '') + '</strong>' +
         '<span class="tiny faint">' + esc(data.released_at || '') +
           (data.size ? ' · ' + sizeText(data.size) : '') + '</span>' +
       '</div>' +
-      (items ? '<ul class="update-changelog">' + items + '</ul>' : '') +
+      '<div class="tiny faint" style="margin-top:6px">当前版本 v' + esc(data.current) +
+        ' · 仓库最新 v' + esc(data.latest) + '</div>' +
+      (items ? '<div class="tiny faint" style="margin-top:8px">更新说明</div>' +
+        '<ul class="update-changelog">' + items + '</ul>' : '') +
       '</div>';
 
     if (data.has_update) {
