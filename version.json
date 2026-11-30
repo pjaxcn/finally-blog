@@ -1,13 +1,11 @@
 {
   "name": "finally-blog",
-  "version": "1.0.2",
+  "version": "1.8.0",
   "released_at": "2026-12-01",
   "repo": "https://github.com/pjaxcn/finally-blog",
   "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
   "changelog": [
-    "仓库地址写死在 config/version.php，后台不再显示填写框",
-    "移除 Token 配置项：公开仓库直接读取 version.json",
-    "改用 GitHub API 读取（部分服务器访问不了 raw.githubusercontent.com）",
-    "检查更新卡片简化为「当前版本 + 检查更新」"
+    "版本号更新到 1.8.0，用于验证「检查更新 → 下载 → 覆盖」流程",
+    "其他功能与 1.0.2 一致"
   ]
 }
