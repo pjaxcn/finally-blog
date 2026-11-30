@@ -89,11 +89,26 @@
     if (!lastData) return;
 
     var target = lastData.latest;
+    var message = '确定升级到 v' + target + '？\n\n'
+      + '升级期间请勿关闭页面，前台会短暂不可用。\n'
+      + '升级前会自动备份数据库和代码，失败会自动回滚。';
 
-    if (!window.confirm('确定升级到 v' + target + '？\n\n升级期间请勿关闭页面，前台会短暂不可用。\n升级前会自动备份数据库和代码。')) {
-      return;
-    }
+    // 统一用站内弹窗，不使用浏览器原生 confirm
+    var ask = window.uiConfirm
+      ? window.uiConfirm(message, {
+          title: '确认升级',
+          okText: '开始升级',
+          cancelText: '再想想',
+          danger: false
+        })
+      : Promise.resolve(false);
 
+    ask.then(function (ok) {
+      if (ok) runUpgrade(target);
+    });
+  }
+
+  function runUpgrade(target) {
     panel.innerHTML = '<div class="alert alert-warn">正在升级到 v' + esc(target) +
       '，请稍候（下载 + 备份可能需要 1～3 分钟）…</div>' +
       '<div class="form-hint" style="margin-top:8px">期间不要刷新或关闭本页面。</div>';

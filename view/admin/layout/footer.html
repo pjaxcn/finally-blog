@@ -11,8 +11,6 @@
     setTimeout(function () {
         if (window.uiAlert) {
             window.uiAlert(message, { title: '操作未完成' });
-        } else {
-            window.alert(message);
         }
     }, 60);
 })();

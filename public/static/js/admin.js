@@ -201,8 +201,6 @@
   function notify(message) {
     if (window.uiAlert) {
       window.uiAlert(message, { title: '无法导入' });
-    } else {
-      window.alert(message);
     }
   }
 
@@ -325,8 +323,6 @@
   function notify(message) {
     if (window.uiAlert) {
       window.uiAlert(message, { title: '文件太大' });
-    } else {
-      window.alert(message);
     }
   }
 
