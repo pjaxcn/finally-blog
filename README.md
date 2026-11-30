@@ -1,6 +1,6 @@
 # Finally Blog
 
-**版本 1.0.0** · PHP 8.1+ · ThinkPHP 8 · **无需 Composer**
+**版本 1.0.1** · PHP 8.1+ · ThinkPHP 8 · **无需 Composer**
 
 一个轻量的个人博客系统：文章 + 笔记混排，前后台一体。代码即部署，解压即用。
 
@@ -66,8 +66,8 @@
 **方式二：仓库内 `dist/` 目录**
 
 ```
-dist/finally-blog-install-1.0.0.tar.gz    约 746 KB
-SHA256: c0da0e53bffaba4de11a5478dd4b1001afb3fbb2f37dcc19af2c4e14cdb8c120
+dist/finally-blog-install-1.0.1.tar.gz    约 748 KB
+SHA256: 091eba00dd7691c9a30533cab750f62f2bb1bcf5aae2bd503d2795428fc0fcd3
 ```
 
 ### 2. 解压到站点目录
@@ -207,6 +207,7 @@ powershell -ExecutionPolicy Bypass -File tools\release.ps1
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | 1.0.0 | 2026-11-30 | 首个版本：文章与笔记、Pjax、Markdown + 目录、话题与 emoji、三种登录、后台全模块、兼容模式、程序更新检查 |
+| 1.0.1 | 2026-12-01 | 新增 `version.json`；后台「程序更新」支持填仓库地址直接比对版本；发布脚本自动同步 version.json |
 
 ---
 

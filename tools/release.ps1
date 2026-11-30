@@ -1,8 +1,8 @@
-# 发布脚本：同步 version.json → 打标签 → 创建 GitHub Release → 上传安装包
+﻿# 发布脚本：同步 version.json → 打标签 → 创建 GitHub Release → 上传安装包
 #
 # 用法（在仓库根目录执行）：
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1
-#   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Notes "- 修复 xxx`n- 新增 yyy"
+#   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -NotesFile notes.txt
 #
 # 前置条件：
 #   1. 已修改 config/version.php 的 version（例如 1.0.0 -> 1.0.1）
@@ -16,15 +16,33 @@
 
 param(
     [string]$Notes = '',
+    [string]$NotesFile = '',
     [string]$Repo = 'pjaxcn/finally-blog',
     [switch]$SkipTagPush
 )
 
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
-$git  = 'C:\Program Files\Git\cmd\git.exe'
+$root  = Split-Path -Parent $PSScriptRoot
+$git   = 'C:\Program Files\Git\cmd\git.exe'
 if (-not (Test-Path $git)) { $git = 'git' }
+
+# 调用 git 并吞掉 stderr，避免 PowerShell 把进度信息当成异常
+function Invoke-Git {
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$GitArgs)
+
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $out  = & $git @GitArgs 2>&1
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
+
+    if ($code -ne 0) {
+        throw ('git ' + ($GitArgs -join ' ') + " 失败：`n" + (($out | Out-String).Trim()))
+    }
+
+    return ($out | Out-String).Trim()
+}
 
 # ---------- 版本号 ----------
 $verFile = Join-Path $root 'config\version.php'
@@ -35,12 +53,30 @@ $tag = "v$ver"
 
 Write-Host "版本：$ver   标签：$tag" -ForegroundColor Cyan
 
-# ---------- 更新 version.json（随版本变动） ----------
+# ---------- 更新 version.json ----------
 $versionJson = Join-Path $root 'version.json'
-$changelog   = @()
-if ($Notes) {
-    $changelog = $Notes -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ } |
-        ForEach-Object { $_ -replace '^[-*]\s*', '' }
+$existing    = $null
+if (Test-Path $versionJson) {
+    try { $existing = Get-Content $versionJson -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $existing = $null }
+}
+
+$text = ''
+if ($NotesFile -and (Test-Path $NotesFile)) {
+    $text = Get-Content $NotesFile -Raw -Encoding UTF8
+}
+elseif ($Notes) {
+    $text = $Notes
+}
+
+if ($text) {
+    $changelog = $text -split "`r?`n" | ForEach-Object { $_.Trim() } |
+        Where-Object { $_ } | ForEach-Object { $_ -replace '^[-*]\s*', '' }
+}
+elseif ($existing -and $existing.changelog) {
+    $changelog = @($existing.changelog)
+}
+else {
+    $changelog = @()
 }
 
 $payload = [ordered]@{
@@ -49,17 +85,24 @@ $payload = [ordered]@{
     released_at = (Get-Date -Format 'yyyy-MM-dd')
     repo        = "https://github.com/$Repo"
     release_url = "https://github.com/$Repo/releases/latest"
-    changelog   = $changelog
+    changelog   = @($changelog)
 }
 
 $json = $payload | ConvertTo-Json -Depth 5
-[IO.File]::WriteAllText($versionJson, $json + "`n", (New-Object System.Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($versionJson, $json.Replace("`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
 Write-Host 'version.json 已更新' -ForegroundColor Green
 
-& $git add version.json
-& $git commit -q -m "chore: 发布 v$ver（同步 version.json）" 2>$null
-& $git push origin main 2>$null
-Write-Host 'version.json 已提交推送' -ForegroundColor Green
+# ---------- 提交并推送 ----------
+Invoke-Git add version.json | Out-Null
+
+$dirty = Invoke-Git status --porcelain version.json
+if ($dirty) {
+    try { Invoke-Git commit -q -m "chore: 发布 v$ver（同步 version.json）" | Out-Null }
+    catch { Write-Host "提交跳过：$($_.Exception.Message)" -ForegroundColor Yellow }
+}
+
+try { Invoke-Git push origin main | Out-Null; Write-Host 'version.json 已推送' -ForegroundColor Green }
+catch { Write-Host "推送失败（稍后手动 push）：$($_.Exception.Message)" -ForegroundColor Yellow }
 
 # ---------- Token ----------
 $token = $env:GITHUB_TOKEN
@@ -82,10 +125,10 @@ Write-Host ("安装包：" + [math]::Round((Get-Item $pkg).Length / 1KB, 0) + " 
 
 # ---------- 打标签 ----------
 if (-not $SkipTagPush) {
-    $exists = & $git tag -l $tag
+    $exists = Invoke-Git tag -l $tag
     if (-not $exists) {
-        & $git tag -a $tag -m "Finally Blog $ver"
-        & $git push origin $tag
+        Invoke-Git tag -a $tag -m "Finally Blog $ver" | Out-Null
+        Invoke-Git push origin $tag | Out-Null
         Write-Host "已创建并推送标签 $tag" -ForegroundColor Green
     }
     else {
@@ -94,7 +137,7 @@ if (-not $SkipTagPush) {
 }
 
 # ---------- 创建 Release ----------
-$body = if ($Notes) { $Notes } else { "Finally Blog $ver" }
+$body = if ($text) { $text } else { "Finally Blog $ver" }
 $relPayload = @{
     tag_name    = $tag
     name        = "Finally Blog $ver"
