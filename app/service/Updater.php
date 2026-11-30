@@ -295,14 +295,162 @@ class Updater
         $dir = $this->workDir . DIRECTORY_SEPARATOR . 'src';
         $this->ensureDir($dir);
 
-        try {
-            $phar = new PharData($file);
-            $phar->extractTo($dir, null, true);
-        } catch (Throwable $e) {
-            throw new \RuntimeException('解压失败：' . $e->getMessage());
+        $via = '';
+
+        // 方式一：系统 tar（最可靠；PharData 对部分 tar.gz 会解出 0 字节文件，已废弃）
+        if ($this->execAvailable()) {
+            $out  = [];
+            $code = 0;
+            @exec('tar -xzf ' . escapeshellarg($file) . ' -C ' . escapeshellarg($dir) . ' 2>&1', $out, $code);
+
+            if ($code === 0) {
+                $via = 'tar';
+            }
         }
 
+        // 方式二：纯 PHP 解析 tar.gz（exec 被禁用时兜底）
+        if ($via === '' || !is_file($dir . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'version.php')) {
+            $this->extractTarGz($file, $dir);
+            $via = 'php';
+        }
+
+        if (!is_file($dir . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'version.php')) {
+            throw new \RuntimeException('解压失败：包里缺少 config/version.php');
+        }
+
+        // 安全校验：解压结果不能是空文件（历史上出现过全部 0 字节的坑）
+        $bytes = 0;
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS)
+        );
+        foreach ($iterator as $item) {
+            if ($item->isFile()) {
+                $bytes += $item->getSize();
+            }
+        }
+
+        if ($bytes < 1024 * 1024) {
+            throw new \RuntimeException('解压异常：解压后内容为空（' . $bytes . ' 字节），已中止，未改动任何文件');
+        }
+
+        $this->step('解压完成（' . $via . '，' . number_format($bytes / 1024 / 1024, 1) . ' MB）');
+
         return $dir;
+    }
+
+    /** exec 是否可用 */
+    private function execAvailable(): bool
+    {
+        if (!function_exists('exec')) {
+            return false;
+        }
+
+        $disabled = array_map('trim', explode(',', (string)ini_get('disable_functions')));
+
+        return !in_array('exec', $disabled, true);
+    }
+
+    /** 纯 PHP 解压 tar.gz，不依赖 phar / exec */
+    private function extractTarGz(string $file, string $dir): void
+    {
+        $gz = @gzopen($file, 'rb');
+
+        if ($gz === false) {
+            throw new \RuntimeException('解压失败：无法读取安装包');
+        }
+
+        $buffer = '';
+        $eof    = false;
+
+        $read = static function (int $len) use ($gz, &$buffer, &$eof): string {
+            while (strlen($buffer) < $len && !$eof) {
+                $chunk = gzread($gz, 65536);
+
+                if ($chunk === '' || $chunk === false) {
+                    $eof = true;
+                    break;
+                }
+
+                $buffer .= $chunk;
+            }
+
+            $out    = substr($buffer, 0, $len);
+            $buffer = substr($buffer, $len);
+
+            return $out;
+        };
+
+        while (true) {
+            $header = $read(512);
+
+            if (strlen($header) < 512 || trim($header, "\0") === '') {
+                break;
+            }
+
+            $name = rtrim(substr($header, 0, 100), "\0");
+            $size = (int)octdec(trim(substr($header, 124, 12), "\0 "));
+            $type = substr($header, 156, 1);
+            $pre  = rtrim(substr($header, 345, 155), "\0");
+
+            if ($pre !== '') {
+                $name = $pre . '/' . $name;
+            }
+
+            $name = ltrim(preg_replace('~^\./~', '', str_replace('\\', '/', $name)), '/');
+            $pad  = $size > 0 ? (512 - $size % 512) % 512 : 0;
+
+            if ($name === '' || str_contains($name, '..')) {
+                $read($size);
+                if ($pad > 0) {
+                    $read($pad);
+                }
+                continue;
+            }
+
+            $target = $dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $name);
+
+            if ($type === '5') {
+                $this->ensureDir($target);
+                continue;
+            }
+
+            if ($type === '0' || $type === "\0") {
+                $this->ensureDir(dirname($target));
+
+                $fp = @fopen($target, 'wb');
+
+                if ($fp === false) {
+                    throw new \RuntimeException('解压失败：无法写入 ' . $name);
+                }
+
+                $left = $size;
+                while ($left > 0) {
+                    $chunk = $read(min(65536, $left));
+                    if ($chunk === '') {
+                        break;
+                    }
+                    fwrite($fp, $chunk);
+                    $left -= strlen($chunk);
+                }
+
+                fclose($fp);
+                @chmod($target, 0664);
+
+                if ($pad > 0) {
+                    $read($pad);
+                }
+
+                continue;
+            }
+
+            // 链接等其它类型：跳过内容
+            $read($size);
+            if ($pad > 0) {
+                $read($pad);
+            }
+        }
+
+        gzclose($gz);
     }
 
     private function copyTree(string $src): void
