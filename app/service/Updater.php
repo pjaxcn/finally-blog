@@ -455,26 +455,41 @@ class Updater
     private function writeVersion(string $version): void
     {
         $file = $this->root . 'config' . DIRECTORY_SEPARATOR . 'version.php';
-        $text = (string)file_get_contents($file);
+        $text = is_file($file) ? (string)file_get_contents($file) : '';
 
-        $new = preg_replace("/'version'\s*=>\s*'[^']*'/", "'version' => '" . $version . "'", $text, 1);
-
-        if ($new === null) {
-            throw new \RuntimeException('写入版本号失败');
-        }
-
-        // 包里已经是对应版本（新包自带新版本号），无需改写
-        if ($new === $text) {
-            if (preg_match("/'version'\s*=>\s*'([^']*)'/", $text, $m) && $m[1] === $version) {
+        // 1. 文件里已有版本号：一致就直接过，不一致就改写
+        if (preg_match("/'version'\s*=>\s*'([^']*)'/", $text, $m)) {
+            if ($m[1] === $version) {
                 return;
             }
 
-            throw new \RuntimeException('写入版本号失败：config/version.php 格式不正确');
+            $new = preg_replace("/'version'\s*=>\s*'[^']*'/", "'version' => '" . $version . "'", $text, 1);
+
+            if (is_string($new) && $new !== '' && @file_put_contents($file, $new) !== false) {
+                @opcache_invalidate($file, true);
+
+                return;
+            }
         }
 
-        if (file_put_contents($file, $new) === false) {
-            throw new \RuntimeException('写入版本号失败（config 目录不可写）');
+        // 2. 兜底：文件缺失或格式被破坏时，直接写一份标准版本文件
+        $repo     = (string)config('version.repo');
+        $releases = (string)config('version.releases');
+
+        $tpl = "<?php\n"
+            . "// 程序版本信息（由升级器写入）\n"
+            . "return [\n"
+            . "    'name'    => 'finally-blog',\n"
+            . "    'version' => '" . $version . "',\n"
+            . "    'repo'    => '" . $repo . "',\n"
+            . "    'releases' => '" . $releases . "',\n"
+            . "];\n";
+
+        if (@file_put_contents($file, $tpl) === false) {
+            throw new \RuntimeException('写入版本号失败：config 目录不可写');
         }
+
+        @opcache_invalidate($file, true);
     }
 
     private function clearCache(): void

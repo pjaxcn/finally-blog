@@ -67,7 +67,7 @@
 
 ```
 dist/finally-blog-install-1.8.2.tar.gz    约 805 KB
-SHA256: 37c6f12e0e902fc639a0eae79be18a12a87b171f4338126c3a349edfcd6387ab
+SHA256: f307554d3606db9b8b30943d710c7ffb82d1acbfedb8f8bb95ad4301ae49af7c
 ```
 
 ### 2. 解压到站点目录
