@@ -1,19 +1,19 @@
 {
   "name": "finally-blog",
-  "version": "1.8.5",
+  "version": "1.8.6",
   "released_at": "2026-12-01",
   "repo": "https://github.com/pjaxcn/finally-blog",
   "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
-  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.5/finally-blog-install-1.8.5.tar.gz",
-  "sha256": "8225f767fd9e006bd2ce60f9fd6b97f5bd055ba8e42a739c5e8828c0a5dfeae1",
-  "size": 824916,
+  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.6/finally-blog-install-1.8.6.tar.gz",
+  "sha256": "6f7e9a303b482cdfc17dd69375e18a8fd0a8f70776f2390ddcd627588b7d66e7",
+  "size": 825404,
   "min_version": "1.0.0",
   "migrations": [
     "1.8.1.sql"
   ],
   "changelog": [
-    "「程序更新」提示文案改为：仓库地址为 github，如果更新不成功，请检查网络环境",
-    "升级器解压改用系统 tar + 纯 PHP 兜底，新增解压内容校验",
-    "备份永久保留"
+    "修复数据库回滚按分号盲切导致数据丢失的问题（改用 mysql 命令行整份导入 + 引号感知切分）",
+    "每次升级自动备份数据库，并登记到后台「数据备份」列表，可直接下载",
+    "升级备份命名为 db-upgrade-<版本>-<时间>.sql，永久保留"
   ]
 }

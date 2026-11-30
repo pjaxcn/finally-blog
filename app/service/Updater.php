@@ -75,7 +75,7 @@ class Updater
             $this->verify($file, $sha256);
             $this->step('SHA256 校验通过');
 
-            $this->backupDatabase();
+            $this->backupDatabase($target);
             $this->step('数据库已备份：' . basename((string)$this->dbBackup));
 
             $this->backupCode();
@@ -212,10 +212,14 @@ class Updater
 
     // ------------------------------------------------------------------ 备份
 
-    private function backupDatabase(): void
+    private function backupDatabase(string $version): void
     {
-        $dir = $this->backupDir();
-        $this->dbBackup = $dir . DIRECTORY_SEPARATOR . 'database.sql';
+        // 放在 runtime/backup 根目录：后台「数据备份」列表可直接看到并下载
+        $file = $this->root . 'runtime' . DIRECTORY_SEPARATOR . 'backup' . DIRECTORY_SEPARATOR
+            . 'db-upgrade-' . preg_replace('~[^\w.\-]~', '', $version) . '-' . date('Ymd-His') . '.sql';
+
+        $this->ensureDir(dirname($file));
+        $this->dbBackup = $file;
 
         $sql = "-- Finally Blog 升级备份 " . date('Y-m-d H:i:s') . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n";
 
@@ -245,6 +249,18 @@ class Updater
 
         if (file_put_contents($this->dbBackup, $sql) === false) {
             throw new \RuntimeException('数据库备份写入失败');
+        }
+
+        // 登记到备份历史（后台「数据备份」可见、可下载）
+        try {
+            Db::name('backups')->insert([
+                'filename'    => basename($this->dbBackup),
+                'size'        => (int)filesize($this->dbBackup),
+                'type'        => 'db',
+                'create_time' => date('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable $e) {
+            // 老版本没有 backups 表时忽略
         }
     }
 
@@ -569,15 +585,147 @@ class Updater
         }
     }
 
-    /** 简单拆分 SQL 语句（去掉注释、按分号切） */
+    /**
+     * 拆分 SQL 语句
+     * 必须跳过引号内的分号（文章正文里有代码、CSS，分号极多），
+     * 早期按分号盲切导致过数据损坏，这里用逐字符扫描。
+     */
     private function splitSql(string $sql): array
     {
-        $sql = preg_replace('/^\s*--.*$/m', '', $sql) ?? '';
-        $sql = preg_replace('/^\s*#.*$/m', '', $sql) ?? '';
+        $out   = [];
+        $buf   = '';
+        $len   = strlen($sql);
+        $quote = '';
 
-        $parts = array_map('trim', explode(';', $sql));
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $sql[$i];
 
-        return array_values(array_filter($parts, static fn($s) => $s !== ''));
+            if ($quote !== '') {
+                $buf .= $ch;
+
+                if ($ch === '\\' && $quote !== '`') {
+                    if ($i + 1 < $len) {
+                        $buf .= $sql[++$i];
+                    }
+                    continue;
+                }
+
+                if ($ch === $quote) {
+                    $quote = '';
+                }
+
+                continue;
+            }
+
+            if ($ch === "'" || $ch === '"' || $ch === '`') {
+                $quote = $ch;
+                $buf  .= $ch;
+                continue;
+            }
+
+            // 行注释
+            if (($ch === '-' && substr($sql, $i, 2) === '--') || $ch === '#') {
+                while ($i < $len && $sql[$i] !== "\n") {
+                    $i++;
+                }
+                $buf .= "\n";
+                continue;
+            }
+
+            if ($ch === ';') {
+                $stmt = trim($buf);
+
+                if ($stmt !== '') {
+                    $out[] = $stmt;
+                }
+
+                $buf = '';
+                continue;
+            }
+
+            $buf .= $ch;
+        }
+
+        $stmt = trim($buf);
+
+        if ($stmt !== '') {
+            $out[] = $stmt;
+        }
+
+        return $out;
+    }
+
+    /** 用 mysql 命令行整份导入（最可靠），没有命令行时退回逐条执行 */
+    private function restoreDatabase(string $dump): bool
+    {
+        $cfg = (array)config('database.connections.mysql');
+
+        if ($this->execAvailable() && $this->mysqlCli() !== null) {
+            $cmd = 'MYSQL_PWD=' . escapeshellarg((string)($cfg['password'] ?? ''))
+                . ' ' . escapeshellarg((string)$this->mysqlCli())
+                . ' -h ' . escapeshellarg((string)($cfg['hostname'] ?? '127.0.0.1'))
+                . ' -P ' . (int)($cfg['hostport'] ?? 3306)
+                . ' -u ' . escapeshellarg((string)($cfg['username'] ?? 'root'))
+                . ' --default-character-set=utf8mb4 '
+                . escapeshellarg((string)($cfg['database'] ?? ''))
+                . ' < ' . escapeshellarg($dump) . ' 2>&1';
+
+            $out  = [];
+            $code = 0;
+            @exec($cmd, $out, $code);
+
+            if ($code === 0) {
+                return true;
+            }
+
+            $this->step('mysql 导入失败，改用逐条执行：' . mb_substr(implode(' ', $out), 0, 160));
+        }
+
+        $statements = $this->splitSql((string)file_get_contents($dump));
+
+        if (!$statements) {
+            return false;
+        }
+
+        $ok = 0;
+        $bad = 0;
+
+        try {
+            Db::execute('SET FOREIGN_KEY_CHECKS=0');
+        } catch (Throwable $e) {
+            // 忽略
+        }
+
+        foreach ($statements as $statement) {
+            try {
+                Db::execute($statement);
+                $ok++;
+            } catch (Throwable $e) {
+                $bad++;
+            }
+        }
+
+        try {
+            Db::execute('SET FOREIGN_KEY_CHECKS=1');
+        } catch (Throwable $e) {
+            // 忽略
+        }
+
+        return $bad === 0 && $ok > 0;
+    }
+
+    /** 查找 mysql 客户端路径 */
+    private function mysqlCli(): ?string
+    {
+        if (!$this->execAvailable()) {
+            return null;
+        }
+
+        $out  = [];
+        $code = 0;
+        @exec('command -v mysql 2>/dev/null', $out, $code);
+
+        return ($code === 0 && !empty($out[0])) ? trim($out[0]) : null;
     }
 
     private function isIgnorableSqlError(Throwable $e): bool
@@ -681,16 +829,11 @@ class Updater
 
         try {
             if ($this->dbBackup && is_file($this->dbBackup) && $this->dbTouched) {
-                Db::execute('SET FOREIGN_KEY_CHECKS=0');
-                foreach ($this->splitSql((string)file_get_contents($this->dbBackup)) as $statement) {
-                    try {
-                        Db::execute($statement);
-                    } catch (Throwable $ignored) {
-                        // 逐条容错，尽量还原
-                    }
+                $result['db'] = $this->restoreDatabase($this->dbBackup);
+
+                if (!$result['db']) {
+                    $result['message'] .= '数据库未完整回滚，备份文件：' . basename($this->dbBackup) . '；';
                 }
-                Db::execute('SET FOREIGN_KEY_CHECKS=1');
-                $result['db'] = true;
             }
         } catch (Throwable $e) {
             $result['message'] .= '数据库回滚失败：' . $e->getMessage() . '；';
