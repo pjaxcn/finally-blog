@@ -1,0 +1,58 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <section class="card page-hero">
+            <div class="flex gap-8">
+                <svg class="icon" style="color:var(--brand)"><use href="/static/icons.svg#i-tag"/></svg>
+                <span class="small faint">话题</span>
+            </div>
+            <h1>{$topic.name}</h1>
+            <div class="flex gap-8 mt-12">
+                <span class="chip">{$total} 条内容</span>
+                <a class="chip tag-grey" href="/">回到首页</a>
+            </div>
+        </section>
+
+        {notempty name="items"}
+        {volist name="items" id="item"}
+        {include file="layout/card" /}
+        {/volist}
+        {else/}
+        <div class="card empty">
+            <svg class="icon"><use href="/static/icons.svg#i-tag"/></svg>
+            这个话题下还没有内容
+        </div>
+        {/notempty}
+
+        {if $pager && $pager.last > 1}
+        <nav class="pager">
+            {if $pager.hasPrev}<a href="?page={$pager.current-1}">上一页</a>{/if}
+            {volist name="pager.pages" id="p"}
+            <a class="{if $p == $pager.current}active{/if}" href="?page={$p}">{$p}</a>
+            {/volist}
+            {if $pager.hasNext}<a href="?page={$pager.current+1}">下一页</a>{/if}
+        </nav>
+        {/if}
+    </main>
+
+    <aside class="side side--right">
+        <div class="card panel">
+            <div class="panel__title">相关话题</div>
+            {volist name="topicList" id="t"}
+            <a class="topic-row" href="/t/{$t.slug}"><span>{$t.name}</span><em>{$t.content_count}</em></a>
+            {/volist}
+        </div>
+        <div class="card panel">
+            <div class="panel__title">全部分类</div>
+            {volist name="navCategories" id="cat"}
+            <a class="topic-row" href="/{$cat.slug}"><span>{$cat.name}</span><em>{$cat.count}</em></a>
+            {/volist}
+        </div>
+    </aside>
+</div>
+
+{include file="layout/footer" /}

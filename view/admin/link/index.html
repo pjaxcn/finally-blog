@@ -1,0 +1,114 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>友情链接</h2>
+        <p>前台申请会自动进入待审核，通过后展示在友链页</p>
+    </div>
+    {if $editing.id}<a class="btn btn-ghost btn-sm" href="/admin/links">取消编辑</a>{/if}
+</div>
+
+<div class="grid-2">
+    <section class="panel-card">
+        <div class="panel-card__head">
+            <h3>全部友链</h3>
+            <span class="small faint">共 {:count($rows)} 个</span>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>站点</th><th style="width:150px">链接</th><th style="width:64px">排序</th><th style="width:88px">状态</th><th style="width:130px">操作</th></tr>
+                </thead>
+                <tbody>
+                    {volist name="rows" id="row"}
+                    <tr>
+                        <td>
+                            <div class="cell-title">{$row.name}</div>
+                            <div class="cell-sub">{$row.description}</div>
+                        </td>
+                        <td class="small faint" style="word-break:break-all">{$row.url}</td>
+                        <td class="small">{$row.sort}</td>
+                        <td>
+                            {if $row.status == 1}<span class="tag tag-ok">显示</span>
+                            {elseif $row.status == 2}<span class="tag tag-warn">待审</span>
+                            {else}<span class="tag tag-grey">隐藏</span>{/if}
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="link-btn" href="/admin/links?id={$row.id}">编辑</a>
+                                {if $row.status != 1}
+                                <form method="post" action="/admin/links/status" style="display:inline">
+                                    {:csrf_field()}
+                                    <input type="hidden" name="id" value="{$row.id}">
+                                    <input type="hidden" name="status" value="1">
+                                    <button class="link-btn" type="submit">通过</button>
+                                </form>
+                                {else}
+                                <form method="post" action="/admin/links/status" style="display:inline">
+                                    {:csrf_field()}
+                                    <input type="hidden" name="id" value="{$row.id}">
+                                    <input type="hidden" name="status" value="0">
+                                    <button class="link-btn" type="submit">隐藏</button>
+                                </form>
+                                {/if}
+                                <form method="post" action="/admin/links/delete" style="display:inline">
+                                    {:csrf_field()}
+                                    <input type="hidden" name="id" value="{$row.id}">
+                                    <button class="link-btn is-danger" type="submit" data-confirm="确定删除该友链？">删除</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {/volist}
+                    {empty name="rows"}
+                    <tr><td colspan="5" class="small faint" style="text-align:center;padding:28px">还没有友链</td></tr>
+                    {/empty}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>{if $editing.id}编辑友链{else}添加友链{/if}</h3></div>
+        <div class="panel-card__body">
+            <form method="post" action="/admin/links/save">
+                {:csrf_field()}
+                {if $editing.id}<input type="hidden" name="id" value="{$editing.id}">{/if}
+
+                <div class="form-group">
+                    <label>站点名称 <i style="color:var(--danger);font-style:normal">*</i></label>
+                    <input class="input input-block" name="name" value="{$editing.name}" required>
+                </div>
+                <div class="form-group">
+                    <label>站点链接 <i style="color:var(--danger);font-style:normal">*</i></label>
+                    <input class="input input-block" name="url" value="{$editing.url}" placeholder="https://" required>
+                </div>
+                <div class="form-group">
+                    <label>一句话描述</label>
+                    <input class="input input-block" name="description" value="{$editing.description}" maxlength="60">
+                </div>
+                <div class="form-group">
+                    <label>Logo 地址（可选）</label>
+                    <input class="input input-block" name="logo" value="{$editing.logo}" placeholder="/static/img/logo.png">
+                </div>
+                <div class="grid-2" style="gap:10px">
+                    <div class="form-group">
+                        <label>排序</label>
+                        <input class="input input-block" type="number" name="sort" value="{$editing.sort ?? 0}">
+                    </div>
+                    <div class="form-group">
+                        <label>状态</label>
+                        <select class="select input-block" name="status">
+                            <option value="1" {if $editing.status == 1}selected{/if}>显示</option>
+                            <option value="0" {if $editing.id && $editing.status == 0}selected{/if}>隐藏</option>
+                            <option value="2" {if $editing.id && $editing.status == 2}selected{/if}>待审</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" type="submit">保存</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+{include file="admin/layout/footer" /}

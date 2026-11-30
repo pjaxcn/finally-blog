@@ -1,0 +1,67 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>独立页面</h2>
+        <p>拖拽左侧手柄调整顺序，前台侧栏导航按此顺序显示；页面地址为 /别名</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="/admin/pages/create">
+        <svg class="icon icon-sm"><use href="/static/icons.svg#i-plus"/></svg>新建页面
+    </a>
+</div>
+
+<section class="panel-card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th style="width:52px">排序</th><th>标题</th><th style="width:140px">链接</th><th style="width:120px">模板</th><th style="width:100px">导航</th><th style="width:100px">状态</th><th style="width:70px">浏览</th><th style="width:150px">操作</th></tr>
+            </thead>
+            <tbody id="page-rows">
+                {volist name="rows" id="row" key="idx"}
+                <tr draggable="true" data-id="{$row.id}">
+                    <td class="drag-cell">
+                        <span class="drag-handle" title="拖拽调整顺序">
+                            <svg class="icon icon-sm"><use href="/static/icons.svg#i-sort"/></svg>
+                        </span>
+                        <span class="tiny faint" data-sort-num>{$idx}</span>
+                    </td>
+                    <td><div class="cell-title">{$row.title}</div></td>
+                    <td class="small faint">/{$row.slug}.html</td>
+                    <td class="small">
+                        {if $row.template == 'archives'}归档
+                        {elseif $row.template == 'tools'}工具下载
+                        {elseif $row.template == 'links'}友链
+                        {elseif $row.template == 'about'}关于
+                        {else}默认{/if}
+                    </td>
+                    <td>
+                        <span class="switch {if $row.in_nav}on{/if}"
+                              data-nav-toggle data-id="{$row.id}"
+                              role="switch" aria-checked="{if $row.in_nav}true{else}false{/if}"
+                              title="点击切换是否显示在导航"></span>
+                    </td>
+                    <td>{if $row.status == 'publish'}<span class="tag tag-ok">已发布</span>{else}<span class="tag tag-warn">草稿</span>{/if}</td>
+                    <td class="small faint">{$row.views}</td>
+                    <td>
+                        <div class="row-actions">
+                            <a class="link-btn" href="/admin/pages/{$row.id}/edit">编辑</a>
+                            <a class="link-btn" href="/{$row.slug}.html" target="_blank">预览</a>
+                            <form method="post" action="/admin/pages/delete" style="display:inline">
+                                {:csrf_field()}
+                                <input type="hidden" name="id" value="{$row.id}">
+                                <button class="link-btn is-danger" type="submit" data-confirm="确定删除该页面？">删除</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {/volist}
+                {empty name="rows"}
+                <tr><td colspan="8" class="small faint" style="text-align:center;padding:28px">还没有页面</td></tr>
+                {/empty}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script src="{:asset('/static/js/page-sort.js')}"></script>
+{include file="admin/layout/footer" /}

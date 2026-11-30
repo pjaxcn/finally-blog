@@ -1,0 +1,66 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <section class="card page-hero">
+            <div class="flex gap-8">
+                <svg class="icon" style="color:var(--brand)"><use href="/static/icons.svg#i-search"/></svg>
+                <span class="small faint">搜索</span>
+            </div>
+            <h1>{if $keyword}“{$keyword}”{else}搜索{/if}</h1>
+
+            <form class="flex gap-8 mt-16" action="/search" method="get" data-pjax="off">
+                <input class="input grow" style="height:38px" type="text" name="q" value="{$keyword}" placeholder="输入关键词…" autofocus>
+                <button class="btn btn-primary" type="submit">搜索</button>
+            </form>
+
+            {if $keyword}
+            <p class="small muted mt-12">
+                {if $pager}找到 {$pager.total} 条结果{else}没有找到相关内容{/if}
+            </p>
+            {/if}
+        </section>
+
+        {notempty name="items"}
+        {volist name="items" id="item"}
+        {include file="layout/card" /}
+        {/volist}
+        {else/}
+        {if $keyword}
+        <div class="card empty">
+            <svg class="icon"><use href="/static/icons.svg#i-search"/></svg>
+            换个关键词试试，或去<a href="/archives.html">归档</a>里翻翻
+        </div>
+        {/if}
+        {/notempty}
+
+        {if $pager && $pager.last > 1}
+        <nav class="pager">
+            {if $pager.hasPrev}<a href="?q={$keyword}&page={$pager.current-1}">上一页</a>{/if}
+            {volist name="pager.pages" id="p"}
+            <a class="{if $p == $pager.current}active{/if}" href="?q={$keyword}&page={$p}">{$p}</a>
+            {/volist}
+            {if $pager.hasNext}<a href="?q={$keyword}&page={$pager.current+1}">下一页</a>{/if}
+        </nav>
+        {/if}
+    </main>
+
+    <aside class="side side--right">
+        <div class="card panel">
+            <div class="panel__title">热门话题</div>
+            {volist name="topicList" id="t"}
+            <a class="topic-row" href="/t/{$t.slug}"><span>{$t.name}</span><em>{$t.content_count}</em></a>
+            {/volist}
+        </div>
+        <div class="card panel">
+            <div class="panel__title">逛逛</div>
+            <a class="topic-row" href="/archives.html"><span>文章归档</span><em>{$statNotes + $statPosts}</em></a>
+            <a class="topic-row" href="/links.html"><span>友情链接</span></a>
+        </div>
+    </aside>
+</div>
+
+{include file="layout/footer" /}

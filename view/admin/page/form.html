@@ -1,0 +1,92 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>{$pageTitle}</h2>
+        <p>使用 Markdown 编写内容</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/admin/pages">返回列表</a>
+</div>
+
+<form method="post" action="/admin/pages/save">
+    {:csrf_field()}
+    {if $page.id}<input type="hidden" name="id" value="{$page.id}">{/if}
+
+    <div class="edit-grid">
+        <section class="panel-card">
+            <div style="padding:18px 20px 0">
+                <input class="edit-title" name="title" value="{$page.title}" placeholder="页面标题…" required>
+            </div>
+            <div class="toolbar">
+                <span class="small faint">正文（Markdown）</span>
+                <span class="sep"></span>
+                <span class="tiny faint">## 标题　**粗体**　- 列表　&gt; 引用</span>
+                <span class="grow"></span>
+                <span class="tiny faint">字数 <b data-word-count>0</b></span>
+            </div>
+            <textarea class="edit-area" name="content" placeholder="写点什么…">{$page.content}</textarea>
+            <div class="edit-foot">
+                <span class="small faint">前台地址：/{$page.slug}.html</span>
+                <button class="btn btn-primary btn-sm" type="submit">保存</button>
+            </div>
+        </section>
+
+        <aside class="panel-card">
+            <div class="side-panel">
+                <h4>页面设置</h4>
+                <div class="form-row">
+                    <label class="form-label">模板</label>
+                    <select class="select form-control" name="template">
+                        <option value="default" {if $page.template == 'default'}selected{/if}>默认（正文）</option>
+                        <option value="about" {if $page.template == 'about'}selected{/if}>关于博主（头像+简介）</option>
+                        <option value="archives" {if $page.template == 'archives'}selected{/if}>文章归档（自动列表）</option>
+                        <option value="links" {if $page.template == 'links'}selected{/if}>友情链接（含申请表单）</option>
+                        <option value="tools" {if $page.template == 'tools'}selected{/if}>工具下载（附件列表）</option>
+                    </select>
+                    <div class="form-hint">归档页正文不展示；友链页正文会渲染在侧栏「友链说明」。</div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label">状态</label>
+                    <select class="select form-control" name="status">
+                        <option value="publish" {if $page.status == 'publish'}selected{/if}>已发布</option>
+                        <option value="draft" {if $page.status == 'draft'}selected{/if}>草稿</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label class="form-label">链接别名</label>
+                    <input class="input form-control" name="slug" value="{$page.slug}" placeholder="about">
+                </div>
+                <div class="form-row">
+                    <label class="form-label">排序</label>
+                    <input class="input form-control" name="sort" type="number" value="{$page.sort}">
+                </div>
+                <div class="form-row">
+                    <label class="form-label">导航图标（archive / star / user / link / doc）</label>
+                    <input class="input form-control" name="icon" value="{$page.icon}" placeholder="doc">
+                </div>
+                <div class="side-row" style="padding-left:0;padding-right:0">
+                    <span>显示在侧栏导航</span>
+                    <input type="checkbox" name="in_nav" value="1" {if $page.in_nav}checked{/if}>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <h4>SEO</h4>
+                <div class="form-row">
+                    <label class="form-label">页面标题</label>
+                    <input class="input form-control" name="seo_title" value="{$page.seo_title}">
+                </div>
+                <div class="form-row" id="page-skills-row" style="margin-bottom:0" {if $page.template != 'about'}hidden{/if}>
+                    <label class="form-label">技能标签（英文逗号分隔）</label>
+                    <input class="input form-control" name="skills" value="{$page.skills|default=''}" placeholder="PHP / ThinkPHP,JavaScript,MySQL">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">页面描述</label>
+                    <textarea class="textarea form-control" name="seo_description" rows="3">{$page.seo_description}</textarea>
+                </div>
+            </div>
+        </aside>
+    </div>
+</form>
+
+{include file="admin/layout/footer" /}

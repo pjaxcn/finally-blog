@@ -1,0 +1,209 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <section class="card me-hero">
+            <div class="me-hero__top">
+                <div class="avatar me-hero__avatar">{$me.nickname|mb_substr=0,1}</div>
+                <div class="me-hero__info">
+                    <h2 class="me-hero__name">{$me.nickname}</h2>
+                    <div class="me-hero__meta">
+                        <span class="me-hero__email">{$me.email}</span>
+                        <span class="me-hero__sep">·</span>
+                        <span>加入于 {$me.create_time|date='Y-m-d'}</span>
+                    </div>
+                    <p class="me-hero__bio">{$me.bio|default='还没有写简介'}</p>
+                </div>
+            </div>
+
+            <div class="me-hero__actions">
+                {if $qqBound}
+                <span class="tag tag-ok me-hero__tag">已绑定 QQ</span>
+                {elseif $qqEnabled}
+                <button class="btn btn-ghost btn-sm me-hero__btn" type="button" data-qq-bind>
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-user"/></svg><span>绑定 QQ</span>
+                </button>
+                {/if}
+                {if $wechatBound}
+                <span class="tag tag-ok me-hero__tag">已绑定微信</span>
+                {elseif $wechatEnabled}
+                <button class="btn btn-ghost btn-sm me-hero__btn" type="button" data-wechat-bind>
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-user"/></svg><span>绑定微信</span>
+                </button>
+                {/if}
+                {if $githubBound}
+                <span class="tag tag-ok me-hero__tag">已绑定 GitHub</span>
+                {elseif $githubEnabled}
+                <button class="btn btn-ghost btn-sm me-hero__btn" type="button" data-github-bind>
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-github"/></svg><span>绑定 GitHub</span>
+                </button>
+                {/if}
+                <a class="btn btn-ghost btn-sm me-hero__btn me-hero__logout" href="/logout" data-pjax="off">
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-logout"/></svg><span>退出</span>
+                </a>
+            </div>
+        </section>
+
+        {if $meNotice}
+        <div class="alert alert-ok">{$meNotice}</div>
+        {/if}
+        {if $meError}
+        <div class="alert alert-error">{$meError}</div>
+        {/if}
+
+        <section class="card" style="padding:20px 24px" id="profile">
+            <h3 style="font-size:15px;font-weight:600;margin-bottom:14px">修改资料</h3>
+            <form method="post" action="/me/profile" data-pjax="off">
+                {:csrf_field()}
+                <div class="form-group">
+                    <label>用户名（登录名）</label>
+                    <input class="input input-block" type="text" name="username" value="{$me.username}" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required>
+                    <div class="form-hint">3-20 位字母、数字或下划线，修改后请用新用户名登录</div>
+                </div>
+                <div class="form-group">
+                    <label>昵称</label>
+                    <input class="input input-block" type="text" name="nickname" value="{$me.nickname}" maxlength="20" required>
+                </div>
+                <div class="form-group">
+                    <label>一句话简介</label>
+                    <input class="input input-block" type="text" name="bio" value="{$me.bio}" maxlength="120" placeholder="例如：前端 / 后端都写的独立开发者">
+                </div>
+                <div class="form-group">
+                    <label>新密码（留空表示不修改）</label>
+                    <input class="input input-block" type="password" name="password" placeholder="至少 6 位" autocomplete="new-password">
+                </div>
+                <button class="btn btn-primary" type="submit">保存</button>
+            </form>
+        </section>
+
+        <section class="card" style="padding:20px 24px" id="favorites">
+            <div class="between mb-12">
+                <h3 style="font-size:15px;font-weight:600">我的收藏 <span class="faint small">{$favPager.total}</span></h3>
+                <a class="link-btn" href="/">去逛逛</a>
+            </div>
+            {notempty name="favorites"}
+            {volist name="favorites" id="row"}
+            <a class="flex gap-10" href="{:content_url($row)}" style="padding:10px 0;{if $key > 1}border-top:1px solid var(--line){/if}">
+                <span class="tag {if $row.type == 'post'}tag-grey{/if}">{$row.type == 'post' ? '文章' : '笔记'}</span>
+                <span class="grow" style="font-size:13.5px">{$row.display_title}</span>
+                <span class="tiny faint">{$row.published_at|time_ago}</span>
+            </a>
+            {/volist}
+            {else/}
+            <div class="empty" style="padding:26px 0">还没有收藏</div>
+            {/notempty}
+            {if $favPager.last > 1}
+            <div class="between" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+                <span class="tiny faint">共 {$favPager.total} 条</span>
+                <nav class="pager" style="padding:0">
+                    {if $favPager.hasPrev}<a href="{$favPager.prev}">上一页</a>{/if}
+                    {volist name="favPager.pages" id="pg"}
+                    <a class="{if $pg.active}active{/if}" href="{$pg.url}">{$pg.n}</a>
+                    {/volist}
+                    {if $favPager.hasNext}<a href="{$favPager.next}">下一页</a>{/if}
+                </nav>
+            </div>
+            {/if}
+        </section>
+
+        <section class="card" style="padding:20px 24px" id="likes">
+            <div class="between mb-12">
+                <h3 style="font-size:15px;font-weight:600">我点赞的 <span class="faint small">{$likePager.total}</span></h3>
+            </div>
+            {notempty name="likes"}
+            {volist name="likes" id="row"}
+            <a class="flex gap-10" href="{:content_url($row)}" style="padding:10px 0;{if $key > 1}border-top:1px solid var(--line){/if}">
+                <span class="tag {if $row.type == 'post'}tag-grey{/if}">{$row.type == 'post' ? '文章' : '笔记'}</span>
+                <span class="grow" style="font-size:13.5px">{$row.display_title}</span>
+                <span class="tiny faint">{$row.published_at|time_ago}</span>
+            </a>
+            {/volist}
+            {else/}
+            <div class="empty" style="padding:26px 0">还没有点赞</div>
+            {/notempty}
+            {if $likePager.last > 1}
+            <div class="between" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+                <span class="tiny faint">共 {$likePager.total} 条</span>
+                <nav class="pager" style="padding:0">
+                    {if $likePager.hasPrev}<a href="{$likePager.prev}">上一页</a>{/if}
+                    {volist name="likePager.pages" id="pg"}
+                    <a class="{if $pg.active}active{/if}" href="{$pg.url}">{$pg.n}</a>
+                    {/volist}
+                    {if $likePager.hasNext}<a href="{$likePager.next}">下一页</a>{/if}
+                </nav>
+            </div>
+            {/if}
+        </section>
+
+        <section class="card" style="padding:20px 24px" id="submissions">
+            <div class="between mb-12">
+                <h3 style="font-size:15px;font-weight:600">我的投稿 <span class="faint small">{$subPager.total}</span></h3>
+            </div>
+            {notempty name="submissions"}
+            {volist name="submissions" id="row"}
+            <a class="flex gap-10" href="{:content_url($row)}" style="padding:10px 0;{if $key > 1}border-top:1px solid var(--line){/if}">
+                <span class="tag {if $row.status == 'pending'}tag-warn{/if}">
+                    {if $row.status == 'publish'}已发布{elseif $row.status == 'pending'}审核中{else}草稿{/if}
+                </span>
+                <span class="grow" style="font-size:13.5px">{$row.display_title}</span>
+                <span class="tiny faint">{$row.published_at|time_ago}</span>
+            </a>
+            {/volist}
+            {else/}
+            <div class="empty" style="padding:26px 0">还没有投稿，去首页写一条笔记吧</div>
+            {/notempty}
+            {if $subPager.last > 1}
+            <div class="between" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+                <span class="tiny faint">共 {$subPager.total} 条</span>
+                <nav class="pager" style="padding:0">
+                    {if $subPager.hasPrev}<a href="{$subPager.prev}">上一页</a>{/if}
+                    {volist name="subPager.pages" id="pg"}
+                    <a class="{if $pg.active}active{/if}" href="{$pg.url}">{$pg.n}</a>
+                    {/volist}
+                    {if $subPager.hasNext}<a href="{$subPager.next}">下一页</a>{/if}
+                </nav>
+            </div>
+            {/if}
+        </section>
+    </main>
+
+    <aside class="side side--right {if $canSortAside}has-sort{/if}"
+           {if $canSortAside}data-context="content" data-modules="{$contentModulesCsv}"{/if}>
+        {volist name="contentModules" id="mkey"}
+        {switch name="mkey"}
+
+        {case value="author"}
+        <div class="card author-card" data-module="author">
+            {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动排序">⠿</span>{/if}
+            <div class="avatar">{$me.nickname|mb_substr=0,1}</div>
+            <div class="author-card__name">{$me.nickname}</div>
+            <div class="author-card__bio">{$me.bio|default='这个人很懒，什么都没写。'}</div>
+            <div class="flex gap-6" style="justify-content:center;margin-top:12px">
+                <a class="social" href="/about.html"><svg class="icon icon-sm"><use href="/static/icons.svg#i-user"/></svg></a>
+                <a class="social" href="mailto:{$siteMail}"><svg class="icon icon-sm"><use href="/static/icons.svg#i-mail"/></svg></a>
+                <a class="social" href="{if $siteGithub}{$siteGithub}{else}#{/if}" target="_blank" rel="noopener"><svg class="icon icon-sm"><use href="/static/icons.svg#i-github"/></svg></a>
+            </div>
+        </div>
+        {/case}
+
+        {case value="related"}
+        {notempty name="meRelated"}
+        <div class="card panel" data-module="related">
+            {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动排序">⠿</span>{/if}
+            <div class="panel__title">相关推荐</div>
+            {volist name="meRelated" id="rel"}
+            <a class="topic-row" href="{:content_url($rel)}"><span>{$rel.display_title}</span><em>{$rel.views}</em></a>
+            {/volist}
+        </div>
+        {/notempty}
+        {/case}
+
+        {/switch}
+        {/volist}
+    </aside>
+</div>
+
+{include file="layout/footer" /}

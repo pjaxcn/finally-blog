@@ -1,0 +1,202 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <article class="card">
+            <header class="post-head">
+                {if $content.type == 'post' && $currentUser && ($content.author_id == $currentUser.id || $canEditContent)}
+                <a class="post-edit btn btn-sm btn-ghost" href="/admin/contents/{$content.id}/edit" title="编辑文章">
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-pen"/></svg>编辑
+                </a>
+                {/if}
+                <div class="flex gap-8" style="flex-wrap:wrap">
+                    {if $content.type == 'post'}<span class="tag">文章</span>{else}<span class="tag">笔记</span>{/if}
+                    {if $content.category}
+                    <a class="tag tag-grey" href="/{$content.category.slug}">{$content.category.name}</a>
+                    {/if}
+                    {if $content.status != 'publish'}<span class="tag tag-warn">{$content.status}</span>{/if}
+                </div>
+                <h1 class="post-title mt-12">{$displayTitle}</h1>
+                <div class="post-meta">
+                    <span class="flex gap-6">
+                        <span class="avatar" style="width:22px;height:22px;font-size:10px">{$authorInitial}</span>
+                        {$authorName}
+                    </span>
+                    <span class="flex gap-6"><svg class="icon icon-sm"><use href="/static/icons.svg#i-clock"/></svg>{if $content.published_at}{$content.published_at|date='Y-m-d'}{else}未发布{/if}</span>
+                    <span class="flex gap-6"><svg class="icon icon-sm"><use href="/static/icons.svg#i-eye"/></svg>{$content.views} 次浏览</span>
+                    <span class="flex gap-6"><svg class="icon icon-sm"><use href="/static/icons.svg#i-comment"/></svg>{$content.comments} 条评论</span>
+                </div>
+            </header>
+
+            <div class="prose">{$bodyHtml|raw}</div>
+
+
+            {if $content.type == 'post'}
+            {notempty name="topics"}
+            <div style="padding:0 28px 22px">
+                <div class="flex gap-8" style="flex-wrap:wrap">
+                    {volist name="topics" id="t"}
+                    <a class="chip" href="/t/{$t.slug}">{$t.name}</a>
+                    {/volist}
+                </div>
+            </div>
+            {/notempty}
+            {/if}
+
+            <div class="divider"></div>
+
+            <div class="between" style="padding:14px 28px">
+                <div class="action-bar">
+                    <button class="action-btn {if $liked}is-active{/if}" type="button" data-action="like" data-id="{$content.id}" title="点赞">
+                        <svg class="icon"><use href="/static/icons.svg#i-heart"/></svg>
+                        <span data-label>{if $liked}已赞{else}点赞{/if}</span>
+                        <span class="action-btn__count" data-count>{$content.likes}</span>
+                    </button>
+                    <button class="action-btn {if $favored}is-active{/if}" type="button" data-action="favorite" data-id="{$content.id}" title="收藏">
+                        <svg class="icon"><use href="/static/icons.svg#i-star"/></svg>
+                        <span data-label>{if $favored}已收藏{else}收藏{/if}</span>
+                    </button>
+                    <a class="action-btn" href="#comments" title="评论">
+                        <svg class="icon"><use href="/static/icons.svg#i-comment"/></svg>
+                        <span>评论</span>
+                        <span class="action-btn__count">{$content.comments}</span>
+                    </a>
+                </div>
+                <a class="read-more small" href="#comments">写下评论<svg class="icon icon-sm"><use href="/static/icons.svg#i-chevron"/></svg></a>
+            </div>
+
+            {if $prev || $next}
+            <div class="divider"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px 28px">
+                {if $prev}
+                <a class="card panel" href="{$prev.url}" style="box-shadow:none;background:var(--surface-2)">
+                    <div class="tiny faint">上一篇</div>
+                    <div class="small bold mt-8">{$prev.title}</div>
+                </a>
+                {/if}
+                {if $next}
+                <a class="card panel" href="{$next.url}" style="box-shadow:none;background:var(--surface-2);text-align:right">
+                    <div class="tiny faint">下一篇</div>
+                    <div class="small bold mt-8">{$next.title}</div>
+                </a>
+                {/if}
+            </div>
+            {/if}
+
+            <div class="divider"></div>
+
+            <section id="comments" style="padding:20px 28px 26px">
+                <div class="between mb-12">
+                    <h3 style="font-size:14.5px;font-weight:600">评论 <span class="faint small">{$content.comments}</span></h3>
+                    <span class="small faint">按时间排序</span>
+                </div>
+
+                {if $content.allow_comment}
+                <form id="comment-form" class="card panel" style="background:var(--surface-2);box-shadow:none;margin-bottom:16px" data-pjax="off">
+                    <input type="hidden" name="content_id" value="{$content.id}">
+                    <input type="hidden" name="parent_id" id="comment-parent" value="0">
+                    <div id="reply-hint" hidden style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:7px 12px;background:var(--brand-soft);border-radius:var(--r-sm)">
+                        <span class="small" style="color:var(--brand)">正在回复 <b data-reply-target></b></span>
+                        <button class="link-btn" type="button" data-reply-cancel>取消</button>
+                    </div>
+                    {if !$currentUser}
+                    <div class="grid-2" style="gap:10px;margin-bottom:10px">
+                        <input class="input form-control" name="nickname" placeholder="昵称（必填）" required>
+                        <input class="input form-control" name="email" type="email" placeholder="邮箱（必填，不公开）" required>
+                    </div>
+                    {/if}
+                    <textarea class="textarea form-control" name="content" rows="3" placeholder="说点什么…（支持 Markdown）" style="background:var(--surface)" required></textarea>
+                    <div class="between mt-8">
+                        <span class="tiny faint">{if $commentAudit}评论需要审核后展示{else}提交后立即展示{/if}</span>
+                        <button class="btn btn-primary btn-sm" type="submit">发表评论</button>
+                    </div>
+                </form>
+                {else}
+                <div class="alert mb-16">本文已关闭评论</div>
+                {/if}
+
+                {notempty name="commentList"}
+                {volist name="commentList" id="c"}
+                <div class="comment {if $c.depth > 0}comment--child{/if}"
+                     style="{if $c.depth > 0}margin-left:{$c.indent}px{/if}">
+                    <div class="comment__head">
+                        <div class="avatar"
+                             style="width:{if $c.depth > 0}26{else}32{/if}px;height:{if $c.depth > 0}26{else}32{/if}px;font-size:{if $c.depth > 0}11{else}12{/if}px">{$c.nickname|mb_substr=0,1}</div>
+                        <div class="grow">
+                            <div class="comment__name">{$c.nickname}</div>
+                            <div class="comment__time">{$c.create_time|time_ago}</div>
+                        </div>
+                        <button class="link-btn reply-btn" type="button" data-reply="{$c.id}" data-reply-name="{$c.nickname}">回复</button>
+                    </div>
+                    <div class="comment__body" style="{if $c.depth > 0}padding-left:36px{/if}">{$c.content}</div>
+                </div>
+                {/volist}
+                {else/}
+                <div class="empty" style="padding:26px 0">还没有评论，来说两句？</div>
+                {/notempty}
+
+                {if $commentPager && $commentPager.last > 1}
+                <nav class="pager comment-pager">
+                    {if $commentPager.hasPrev}<a href="?page={$commentPager.current-1}#comments">上一页</a>{/if}
+                    {volist name="commentPager.pages" id="p"}
+                    <a class="{if $p == $commentPager.current}active{/if}" href="?page={$p}#comments">{$p}</a>
+                    {/volist}
+                    {if $commentPager.hasNext}<a href="?page={$commentPager.current+1}#comments">下一页</a>{/if}
+                </nav>
+                {/if}
+            </section>
+        </article>
+    </main>
+
+    <aside class="side side--right {if $canSortAside}has-sort{/if}"
+           {if $canSortAside}data-context="content" data-modules="{$contentModulesCsv}"{/if}>
+        {volist name="contentModules" id="mkey"}
+        {switch name="mkey"}
+
+        {case value="toc"}
+        {notempty name="toc"}
+        <div class="card toc" data-module="toc">
+            {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动排序">⠿</span>{/if}
+            <div class="panel__title" style="margin-bottom:8px">目录</div>
+            {volist name="toc" id="item" key="i"}
+            <a href="#s{$i}">{$item}</a>
+            {/volist}
+        </div>
+        {/notempty}
+        {/case}
+
+        {case value="author"}
+        <div class="card author-card" data-module="author">
+            {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动排序">⠿</span>{/if}
+            <div class="avatar">{$authorInitial}</div>
+            <div class="author-card__name">{$authorName}</div>
+            <div class="author-card__bio">{$authorBio}</div>
+            <div class="flex gap-6" style="justify-content:center;margin-top:12px">
+                <a class="social" href="/about.html"><svg class="icon icon-sm"><use href="/static/icons.svg#i-user"/></svg></a>
+                <a class="social" href="mailto:{$siteMail}"><svg class="icon icon-sm"><use href="/static/icons.svg#i-mail"/></svg></a>
+                <a class="social" href="{if $siteGithub}{$siteGithub}{else}#{/if}" target="_blank" rel="noopener"><svg class="icon icon-sm"><use href="/static/icons.svg#i-github"/></svg></a>
+            </div>
+        </div>
+        {/case}
+
+        {case value="related"}
+        {notempty name="related"}
+        <div class="card panel" data-module="related">
+            {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动排序">⠿</span>{/if}
+            <div class="panel__title">相关推荐</div>
+            {volist name="related" id="rel"}
+            <a class="topic-row" href="{$rel.url}"><span>{$rel.title}</span><em>{$rel.views}</em></a>
+            {/volist}
+        </div>
+        {/notempty}
+        {/case}
+
+        {/switch}
+        {/volist}
+    </aside>
+</div>
+
+{include file="layout/footer" /}

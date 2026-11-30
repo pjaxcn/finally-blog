@@ -1,0 +1,130 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>工具下载</h2>
+        <p>固定工具下载区：上传附件后，访客可通过公开链接下载</p>
+    </div>
+    <form class="flex gap-8" method="post" action="/admin/tools/per-page">
+        {:csrf_field()}
+        <label class="small faint" style="align-self:center">每页展示</label>
+        <input class="input" type="number" name="per_page" value="{$perPage}" min="1" max="50" style="width:76px">
+        <button class="btn btn-sm btn-ghost" type="submit">保存</button>
+    </form>
+</div>
+
+<div class="grid-2">
+    <section class="panel-card">
+        <div class="panel-card__head">
+            <h3>已上传文件</h3>
+            <span class="small faint">共 {$pager.total} 个</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>名称</th>
+                        <th style="width:90px">大小</th>
+                        <th style="width:80px">下载</th>
+                        <th style="width:150px">上传时间</th>
+                        <th style="width:120px">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {volist name="items" id="row"}
+                    <tr>
+                        <td>
+                            <div class="cell-title">
+                                {$row.title}
+                                {if $row.is_link}<span class="tag tag-grey" style="margin-left:4px">外链</span>{else}<span class="tag tag-grey" style="margin-left:4px">文件</span>{/if}
+                            </div>
+                            {if $row.description}<div class="cell-sub">{$row.description}</div>{/if}
+                            <div class="cell-sub" style="word-break:break-all">{$row.is_link ? $row.link_url : $row.file_name}</div>
+                        </td>
+                        <td class="small faint">{$row.size_text}</td>
+                        <td class="small faint">{$row.downloads}</td>
+                        <td class="small faint">{$row.create_time|date='Y-m-d H:i'}</td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="link-btn" href="/admin/tools/{$row.id}/edit">编辑</a>
+                                <a class="link-btn" href="/downloads/{$row.id}" target="_blank" rel="noopener">下载</a>
+                                <form method="post" action="/admin/tools/delete" style="display:inline">
+                                    {:csrf_field()}
+                                    <input type="hidden" name="id" value="{$row.id}">
+                                    <button class="link-btn is-danger" type="submit" data-confirm="确定删除该文件？删除后链接会失效。">删除</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {/volist}
+                    {empty name="items"}
+                    <tr><td colspan="5" class="small faint" style="text-align:center;padding:28px">还没有上传任何工具或附件</td></tr>
+                    {/empty}
+                </tbody>
+            </table>
+        </div>
+
+        {if $pager.last > 1}
+        <div class="between" style="padding:14px 18px;border-top:1px solid var(--line)">
+            <span class="small faint">共 {$pager.total} 个</span>
+            <nav class="pager" style="padding:0">
+                {if $pager.hasPrev}<a href="?page={$pager.current-1}">上一页</a>{/if}
+                {volist name="pager.pages" id="p"}
+                <a class="{if $p == $pager.current}active{/if}" href="?page={$p}">{$p}</a>
+                {/volist}
+                {if $pager.hasNext}<a href="?page={$pager.current+1}">下一页</a>{/if}
+            </nav>
+        </div>
+        {/if}
+    </section>
+
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>附件上传</h3></div>
+        <div class="panel-card__body">
+            <form method="post" action="/admin/tools/upload" enctype="multipart/form-data">
+                {:csrf_field()}
+                <input type="hidden" name="kind" value="upload" data-tool-kind>
+
+                <div class="form-group">
+                    <label>类型</label>
+                    <div class="segmented" data-tool-kind-tabs>
+                        <button type="button" class="seg active" data-tool-kind-tab="upload">上传文件</button>
+                        <button type="button" class="seg" data-tool-kind-tab="link">外链地址</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>名称（可选）</label>
+                    <input class="input input-block" name="title" placeholder="留空则使用文件名或域名">
+                </div>
+
+                <div class="form-group">
+                    <label>详细介绍（可选）</label>
+                    <textarea class="textarea form-control" name="description" rows="3" placeholder="用途、版本、安装说明…"></textarea>
+                </div>
+
+                <div class="form-group" data-tool-kind-panel="upload">
+                    <label>选择文件</label>
+                    <label class="file-picker" data-file-picker>
+                        <input class="file-input" id="tool-file" type="file" name="file" required>
+                        <svg class="icon file-picker__icon"><use href="/static/icons.svg#i-archive"/></svg>
+                        <span class="file-picker__label" data-file-label>点击选择文件，或拖拽到这里</span>
+                        <em class="file-picker__hint">支持 {$allowExt}，单个文件不超过 {$maxMb}MB</em>
+                    </label>
+                    <div class="form-hint">上传后会生成公开下载链接，可分享给访客。</div>
+                </div>
+
+                <div class="form-group" data-tool-kind-panel="link" hidden>
+                    <label>下载链接</label>
+                    <input class="input input-block" name="link_url" placeholder="https://example.com/tool.zip">
+                    <div class="form-hint">访客点击后跳转该地址，下载次数仍会统计。</div>
+                </div>
+
+                <button class="btn btn-primary btn-block" type="submit">保存</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+{include file="admin/layout/footer" /}

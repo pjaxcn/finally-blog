@@ -1,0 +1,40 @@
+</div>
+{if !$isPjax}
+
+<footer class="site-footer">
+    <div>{$siteCopyright}</div>
+    {if $siteIcp}<div class="mt-8"><a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">{$siteIcp}</a></div>{/if}
+</footer>
+
+<div class="fab">
+    {if $canAccessAdmin}
+    <a class="icon-btn fab__admin" href="/admin" target="_blank" rel="noopener" title="进入后台" aria-label="进入后台">
+        <svg class="icon icon-sm"><use href="/static/icons.svg#i-grid"/></svg>
+    </a>
+    {/if}
+    <button class="icon-btn" type="button" onclick="toggleTheme()" title="切换主题"><svg class="icon icon-sm"><use href="/static/icons.svg#i-moon"/></svg></button>
+    <button class="icon-btn" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部"><svg class="icon icon-sm"><use href="/static/icons.svg#i-up"/></svg></button>
+</div>
+
+<nav class="bottom-tabs">
+    {volist name="bottomTabs" id="tab"}
+    {if $tab.url == '/me' && !$currentUser}
+    <button class="bottom-tab" type="button" data-auth-open="login" data-nav="{$tab.url}">
+        <svg class="icon"><use href="/static/icons.svg#i-{$tab.icon}"/></svg>{$tab.label}
+    </button>
+    {else}
+    <a class="bottom-tab" href="{$tab.href}" data-nav="{$tab.url}">
+        <svg class="icon"><use href="/static/icons.svg#i-{$tab.icon}"/></svg>{$tab.label}
+    </a>
+    {/if}
+    {/volist}
+</nav>
+
+<script src="{:asset('/static/js/dialog.js')}"></script>
+{if $canSortNav}<script src="{:asset('/static/js/nav-sort.js')}"></script>{/if}
+{if $canSortAside}<script src="{:asset('/static/js/aside-sort.js')}"></script>{/if}
+<script src="{:asset('/static/js/pjax.js')}"></script>
+<script src="{:asset('/static/js/app.js')}"></script>
+</body>
+</html>
+{/if}

@@ -1,0 +1,171 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>用户管理</h2>
+        <p>注册用户、作者与管理员统一在此维护，禁用后无法登录</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="/admin/users/create">
+        <svg class="icon icon-sm"><use href="/static/icons.svg#i-plus"/></svg>新建用户
+    </a>
+</div>
+
+<section class="panel-card">
+    <div class="filterbar">
+        <div class="pill-tabs">
+            <a class="pill-tab {if $status == '' && $roleId == 0}active{/if}" href="/admin/users">全部<span class="count">{$counts.all}</span></a>
+            <a class="pill-tab {if $status == '1'}active{/if}" href="/admin/users?status=1">启用<span class="count">{$counts.active}</span></a>
+            <a class="pill-tab {if $status == '0'}active{/if}" href="/admin/users?status=0">禁用<span class="count">{$counts.disabled}</span></a>
+        </div>
+        <span class="grow"></span>
+        <form class="flex gap-8" method="get" action="/admin/users">
+            <label class="input-icon">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-search"/></svg>
+                <input class="input" name="keyword" value="{$keyword}" placeholder="用户名 / 昵称 / 邮箱">
+            </label>
+            <select class="select" name="role_id" style="height:32px">
+                <option value="0">全部角色</option>
+                {volist name="roles" id="role"}
+                <option value="{$role.id}" {if $roleId == $role.id}selected{/if}>{$role.name}</option>
+                {/volist}
+            </select>
+            {if $status !== ''}<input type="hidden" name="status" value="{$status}">{/if}
+            <button class="btn btn-sm btn-ghost" type="submit">筛选</button>
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>用户</th>
+                    <th style="width:180px">邮箱</th>
+                    <th style="width:110px">角色</th>
+                    <th style="width:92px">QQ</th>
+                    <th style="width:92px">微信</th>
+                    <th style="width:92px">GitHub</th>
+                    <th style="width:76px">内容</th>
+                    <th style="width:90px">状态</th>
+                    <th style="width:150px">最近登录</th>
+                    <th style="width:120px">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {volist name="items" id="row"}
+                <tr>
+                    <td>
+                        <div class="flex gap-10">
+                            <div class="avatar" style="width:32px;height:32px;font-size:12px">{$row.initial}</div>
+                            <div>
+                                <div class="cell-title">
+                                    {$row.nickname}
+                                    {if $row.id == $adminUser.id}<span class="tag tag-grey" style="margin-left:4px">我</span>{/if}
+                                </div>
+                                <div class="cell-sub">@{$row.username} · 注册于 {$row.create_time|date='Y-m-d'}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small faint" style="word-break:break-all">{$row.email}</td>
+                    <td>
+                        {if $row.is_super}
+                        <span class="tag">{$row.role_name}</span>
+                        {else}
+                        <span class="tag tag-grey">{$row.role_name}</span>
+                        {/if}
+                    </td>
+                    <td>
+                        {if $row.qq_openid}
+                        <span class="tag tag-ok">已绑定</span>
+                        {else}
+                        <span class="tag tag-grey">未绑定</span>
+                        {/if}
+                    </td>
+                    <td>
+                        {if $row.wechat_openid || $row.wechat_unionid}
+                        <span class="tag tag-ok">已绑定</span>
+                        {else}
+                        <span class="tag tag-grey">未绑定</span>
+                        {/if}
+                    </td>
+                    <td>
+                        {if $row.github_openid}
+                        <span class="tag tag-ok">已绑定</span>
+                        {else}
+                        <span class="tag tag-grey">未绑定</span>
+                        {/if}
+                    </td>
+                    <td class="small faint">{$row.contents}</td>
+                    <td>
+                        <span class="switch {if $row.status == 1}on{/if}"
+                              data-user-toggle data-id="{$row.id}"
+                              data-self="{if $row.id == $adminUser.id}1{else}0{/if}"
+                              role="switch" aria-checked="{if $row.status == 1}true{else}false{/if}"
+                              title="点击切换启用/禁用"></span>
+                    </td>
+                    <td class="small faint">
+                        {if $row.last_login_time}
+                        {$row.last_login_time|date='Y-m-d H:i'}<br><span class="tiny">{$row.last_login_ip}</span>
+                        {else}
+                        从未登录
+                        {/if}
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            <a class="link-btn" href="/admin/users/{$row.id}/edit">编辑</a>
+                            {if $row.qq_openid}
+                            <form method="post" action="/admin/users/unbind-qq" style="display:inline">
+                                {:csrf_field()}
+                                <input type="hidden" name="id" value="{$row.id}">
+                                <button class="link-btn" type="submit"
+                                        data-confirm="解除后该用户将无法使用 QQ 登录，确定吗？">解绑QQ</button>
+                            </form>
+                            {/if}
+                            {if $row.wechat_openid || $row.wechat_unionid}
+                            <form method="post" action="/admin/users/unbind-wechat" style="display:inline">
+                                {:csrf_field()}
+                                <input type="hidden" name="id" value="{$row.id}">
+                                <button class="link-btn" type="submit"
+                                        data-confirm="解除后该用户将无法使用微信登录，确定吗？">解绑微信</button>
+                            </form>
+                            {/if}
+                            {if $row.github_openid}
+                            <form method="post" action="/admin/users/unbind-github" style="display:inline">
+                                {:csrf_field()}
+                                <input type="hidden" name="id" value="{$row.id}">
+                                <button class="link-btn" type="submit"
+                                        data-confirm="解除后该用户将无法使用 GitHub 登录，确定吗？">解绑GitHub</button>
+                            </form>
+                            {/if}
+                            <form method="post" action="/admin/users/delete" style="display:inline">
+                                {:csrf_field()}
+                                <input type="hidden" name="id" value="{$row.id}">
+                                <button class="link-btn is-danger" type="submit"
+                                        data-confirm="删除后该用户的点赞/收藏会一并清除，确定吗？">删除</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {/volist}
+                {empty name="items"}
+                <tr><td colspan="7" class="small faint" style="text-align:center;padding:32px">没有符合条件的用户</td></tr>
+                {/empty}
+            </tbody>
+        </table>
+    </div>
+
+    {if $pager.last > 1}
+    <div class="between" style="padding:14px 18px;border-top:1px solid var(--line)">
+        <span class="small faint">共 {$pager.total} 个用户 · 第 {$pager.current}/{$pager.last} 页</span>
+        <nav class="pager" style="padding:0">
+            {if $pager.hasPrev}<a href="?page={$pager.current-1}{if $pager.base}&{$pager.base}{/if}">上一页</a>{/if}
+            {volist name="pager.pages" id="p"}
+            <a class="{if $p == $pager.current}active{/if}" href="?page={$p}{if $pager.base}&{$pager.base}{/if}">{$p}</a>
+            {/volist}
+            {if $pager.hasNext}<a href="?page={$pager.current+1}{if $pager.base}&{$pager.base}{/if}">下一页</a>{/if}
+        </nav>
+    </div>
+    {/if}
+</section>
+
+<script src="{:asset('/static/js/user.js')}"></script>
+{include file="admin/layout/footer" /}

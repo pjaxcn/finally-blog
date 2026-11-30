@@ -1,0 +1,98 @@
+<aside class="side side--right{if $canSortAside} has-sort{/if}"
+       data-context="{$sidebarContext|default='home'}"
+       data-modules="{:implode(',', $sidebarModules)}">
+    {volist name="sidebarModules" id="mkey"}
+        {switch name="mkey"}
+            {case value="profile"}
+            <div class="card author-card" data-module="profile">
+                {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动调整顺序">⠿</span>{/if}
+                <div class="avatar">{if $ownerAvatar}<img src="{$ownerAvatar}" alt="{$ownerName}">{else}{$ownerInitial}{/if}</div>
+                <div class="author-card__name">{$ownerName}</div>
+                <div class="author-card__bio">{$ownerBio}</div>
+                <div class="flex gap-6" style="justify-content:center;margin-top:12px">
+                    <a class="social" href="/about.html" title="关于"><svg class="icon icon-sm"><use href="/static/icons.svg#i-user"/></svg></a>
+                    <a class="social" href="mailto:{$siteMail}" title="邮件"><svg class="icon icon-sm"><use href="/static/icons.svg#i-mail"/></svg></a>
+                    {if $siteGithub}<a class="social" href="{$siteGithub}" target="_blank" rel="noopener" title="GitHub"><svg class="icon icon-sm"><use href="/static/icons.svg#i-github"/></svg></a>{/if}
+                </div>
+            </div>
+            {/case}
+
+            {case value="pageinfo"}
+            {notempty name="page"}
+            <div class="card panel" data-module="pageinfo">
+                {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动调整顺序">⠿</span>{/if}
+                <div class="panel__title">页面信息</div>
+                <div class="topic-row"><span>标题</span><em>{$page.title}</em></div>
+                <div class="topic-row"><span>浏览</span><em>{$page.views}</em></div>
+                <div class="topic-row"><span>更新</span><em>{$page.update_time|date='Y-m-d'}</em></div>
+            </div>
+            {/notempty}
+            {/case}
+
+            {case value="linksnote"}
+            {notempty name="pageContent"}
+            <div class="card panel" data-module="linksnote">
+                {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动调整顺序">⠿</span>{/if}
+                <div class="panel__title">友链说明</div>
+                <div class="links-note small muted">{$pageContent|md|raw}</div>
+            </div>
+            {/notempty}
+            {/case}
+
+            {case value="stats"}
+            <div class="card stats" data-module="stats">
+                {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动调整顺序">⠿</span>{/if}
+                <div><div class="stat__num">{$statDays}</div><div class="stat__label">Days</div></div>
+                <div><div class="stat__num">{$statNotes}</div><div class="stat__label">Notes</div></div>
+                <div><div class="stat__num">{$statPosts}</div><div class="stat__label">Posts</div></div>
+            </div>
+            {/case}
+
+            {case value="heatmap"}
+            {notempty name="heatmap"}
+            <div class="card panel" data-module="heatmap">
+                {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动调整顺序">⠿</span>{/if}
+                <div class="panel__title">这一年</div>
+                <div class="heatmap">
+                    {volist name="heatmap" id="cell"}
+                    <i {if $cell.level > 0}data-l="{$cell.level}"{/if} title="{$cell.date} · {$cell.count} 条"></i>
+                    {/volist}
+                </div>
+                <div class="between mt-12 tiny faint"><span>更少</span><span>更多</span></div>
+            </div>
+            {/notempty}
+            {/case}
+
+            {case value="topics"}
+            {notempty name="topicList"}
+            <div class="card panel" data-module="topics">
+                {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动调整顺序">⠿</span>{/if}
+                <div class="panel__title">热门话题</div>
+                {volist name="topicList" id="t"}
+                <a class="topic-row" href="/t/{$t.slug}"><span>{$t.name}</span><em>{$t.content_count}</em></a>
+                {/volist}
+            </div>
+            {/notempty}
+            {/case}
+
+            {case value="categories"}
+            <div class="card panel" data-module="categories">
+                {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动调整顺序">⠿</span>{/if}
+                <div class="panel__title">全部分类</div>
+                {volist name="navCategories" id="cat"}
+                <a class="topic-row" href="/{$cat.slug}"><span>{$cat.name}</span><em>{$cat.count}</em></a>
+                {/volist}
+            </div>
+            {/case}
+
+            {case value="cta"}
+            <div class="card cta-card" data-module="cta">
+                {if $canSortAside}<span class="aside-drag" draggable="true" title="拖动调整顺序">⠿</span>{/if}
+                <div class="small bold">订阅更新</div>
+                <div class="tiny faint mt-8" style="line-height:1.7">通过 RSS 第一时间收到新内容</div>
+                <a class="btn btn-primary btn-sm" href="/feed" data-pjax="off">RSS 订阅</a>
+            </div>
+            {/case}
+        {/switch}
+    {/volist}
+</aside>

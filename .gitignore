@@ -1,0 +1,36 @@
+# ---------- 环境与密钥 ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------- 安装锁 ----------
+install.lock
+
+# ---------- 运行时 ----------
+runtime/
+*.log
+
+# ---------- 用户上传 ----------
+public/storage/uploads/*
+!public/storage/uploads/.gitkeep
+public/storage/tools/*
+!public/storage/tools/.gitkeep
+
+# ---------- 本地生成 / 临时文件 ----------
+generated-images/
+cap-test3.html
+*.tmp
+
+# ---------- 备份 / 导出的数据 ----------
+*.sql.gz
+backup/
+
+# ---------- 系统与编辑器 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp

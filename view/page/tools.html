@@ -1,0 +1,68 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <section class="card page-hero">
+            <div class="flex gap-8">
+                <svg class="icon" style="color:var(--brand)"><use href="/static/icons.svg#i-tool"/></svg>
+                <span class="small faint">下载中心</span>
+            </div>
+            <h1>{$pageTitle}</h1>
+            {if $pageDesc}
+            <p class="muted small" style="margin-top:8px;line-height:1.8;max-width:600px">{$pageDesc}</p>
+            {/if}
+        </section>
+
+        <section class="card" style="padding:22px 24px">
+            <div class="between mb-16">
+                <h2 style="font-size:15px;font-weight:600">全部工具</h2>
+                <span class="tiny faint">共 {$pager.total} 个文件</span>
+            </div>
+
+            {notempty name="tools"}
+            <div class="tool-list">
+                {volist name="tools" id="tool"}
+                <div class="tool-row">
+                    <span class="tool-row__ext">{$tool.ext|strtoupper}</span>
+                    <div class="grow" style="min-width:0">
+                        <div class="cell-title">
+                            {$tool.title}
+                            {if $tool.link_url}<span class="tag tag-grey" style="margin-left:4px">外链</span>{/if}
+                        </div>
+                        {if $tool.description}
+                        <div class="cell-sub" style="white-space:normal;line-height:1.7;margin-top:3px">{$tool.description}</div>
+                        {/if}
+                        <div class="cell-sub">
+                            {if $tool.link_url}外链资源 · {$tool.downloads} 次访问{else}{$tool.file_name} · {$tool.size_text} · {$tool.downloads} 次下载{/if}
+                        </div>
+                    </div>
+                    <a class="btn btn-sm btn-primary" href="/downloads/{$tool.id}" {if $tool.link_url}target="_blank" rel="noopener"{else}download{/if}>{if $tool.is_link}访问{else}下载{/if}</a>
+                </div>
+                {/volist}
+            </div>
+            {else/}
+            <div class="empty" style="padding:32px 0">暂无工具，管理员可在后台「工具下载」上传</div>
+            {/notempty}
+
+            {if $pager.last > 1}
+            <div class="between" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+                <span class="tiny faint">第 {$pager.current} / {$pager.last} 页</span>
+                <nav class="pager" style="padding:0">
+                    {if $pager.hasPrev}<a href="?page={$pager.current-1}{if $pager.base}&{$pager.base}{/if}">上一页</a>{/if}
+                    {volist name="pager.pages" id="p"}
+                    <a class="{if $p == $pager.current}active{/if}" href="?page={$p}{if $pager.base}&{$pager.base}{/if}">{$p}</a>
+                    {/volist}
+                    {if $pager.hasNext}<a href="?page={$pager.current+1}{if $pager.base}&{$pager.base}{/if}">下一页</a>{/if}
+                </nav>
+            </div>
+            {/if}
+        </section>
+    </main>
+
+    {include file="layout/aside" /}
+</div>
+
+{include file="layout/footer" /}

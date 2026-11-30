@@ -1,0 +1,124 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>访问统计</h2>
+        <p>数据来自前台页面访问，已过滤后台、接口、静态资源与爬虫</p>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="panel-card stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">今日 PV / UV</span><span class="stat-card__icon"><svg class="icon icon-sm"><use href="/static/icons.svg#i-eye"/></svg></span></div>
+        <div class="stat-card__num">{$summary.today_pv} <span class="small faint">/ {$summary.today_uv}</span></div>
+        <div class="stat-card__foot">昨日 PV {$summary.yesterday_pv}</div>
+    </div>
+    <div class="panel-card stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">近 7 天 PV</span><span class="stat-card__icon"><svg class="icon icon-sm"><use href="/static/icons.svg#i-star"/></svg></span></div>
+        <div class="stat-card__num">{$summary.week_pv}</div>
+        <div class="stat-card__foot">近 30 天 {$summary.month_pv}</div>
+    </div>
+    <div class="panel-card stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">累计 PV</span><span class="stat-card__icon"><svg class="icon icon-sm"><use href="/static/icons.svg#i-grid"/></svg></span></div>
+        <div class="stat-card__num">{$summary.total_pv}</div>
+        <div class="stat-card__foot">累计 UV {$summary.total_uv}</div>
+    </div>
+    <div class="panel-card stat-card">
+        <div class="stat-card__top"><span class="stat-card__label">设备</span><span class="stat-card__icon"><svg class="icon icon-sm"><use href="/static/icons.svg#i-wifi"/></svg></span></div>
+        <div class="stat-card__num">{$pcPercent}<span class="small faint">% PC</span></div>
+        <div class="stat-card__foot">
+            {volist name="devices" id="d"}
+            {$d.device} {$d.c}　
+            {/volist}
+        </div>
+    </div>
+</div>
+
+<section class="panel-card mt-16">
+    <div class="panel-card__head">
+        <h3>近 14 天访问趋势</h3>
+        <span class="small faint">柱高为 PV</span>
+    </div>
+    <div class="panel-card__body">
+        <div class="bars">
+            {volist name="trend" id="point"}
+            <div class="bar-col">
+                <div class="bar" style="height:{$point.percent}%" title="{$point.date} · PV {$point.pv} / UV {$point.uv}"></div>
+                <small>{$point.label}</small>
+            </div>
+            {/volist}
+        </div>
+    </div>
+</section>
+
+<div class="grid-2 mt-16">
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>热门内容</h3><span class="small faint">按访问次数</span></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>标题</th><th style="width:70px">类型</th><th style="width:70px">访问</th></tr></thead>
+                <tbody>
+                    {volist name="topContents" id="row"}
+                    <tr>
+                        <td><a class="cell-title" href="/{$row.id}.html" target="_blank">{$row.display_title}</a></td>
+                        <td>{if $row.type == 'post'}<span class="tag tag-grey">文章</span>{else}<span class="tag">笔记</span>{/if}</td>
+                        <td class="small faint">{$row.c_count}</td>
+                    </tr>
+                    {/volist}
+                    {empty name="topContents"}
+                    <tr><td colspan="3" class="small faint" style="text-align:center;padding:24px">暂无数据</td></tr>
+                    {/empty}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>来源域名</h3><span class="small faint">站内跳转不计</span></div>
+        <div class="panel-card__body">
+            {volist name="referers" id="row"}
+            <div class="between small" style="padding:6px 0">
+                <span class="muted">{$row.referer_host}</span>
+                <span>{$row.c}</span>
+            </div>
+            {/volist}
+            {empty name="referers"}
+            <div class="empty" style="padding:20px 0">暂无外部来源</div>
+            {/empty}
+        </div>
+    </section>
+</div>
+
+<div class="grid-2 mt-16">
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>热门路径</h3></div>
+        <div class="panel-card__body">
+            {volist name="paths" id="row"}
+            <div class="between small" style="padding:6px 0;border-bottom:1px dashed var(--line)">
+                <span class="muted" style="word-break:break-all">{$row.path}</span>
+                <span>{$row.c}</span>
+            </div>
+            {/volist}
+            {empty name="paths"}
+            <div class="empty" style="padding:20px 0">暂无数据</div>
+            {/empty}
+        </div>
+    </section>
+
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>最近访问</h3></div>
+        <div class="panel-card__body" style="padding:8px 18px">
+            {volist name="recent" id="row"}
+            <div class="between tiny" style="padding:6px 0;border-bottom:1px dashed var(--line)">
+                <span class="muted" style="word-break:break-all">{$row.path}</span>
+                <span class="faint">{$row.ip} · {$row.create_time|date='H:i:s'}</span>
+            </div>
+            {/volist}
+            {empty name="recent"}
+            <div class="empty" style="padding:20px 0">还没有访问记录，打开前台页面即可产生</div>
+            {/empty}
+        </div>
+    </section>
+</div>
+
+{include file="admin/layout/footer" /}

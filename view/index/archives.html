@@ -1,0 +1,44 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <section class="card page-hero">
+            <div class="flex gap-8">
+                <svg class="icon" style="color:var(--brand)"><use href="/static/icons.svg#i-archive"/></svg>
+                <span class="small faint">{$page.title|default='全部内容'}</span>
+            </div>
+            <h1>{$pageTitle}</h1>
+            <div class="flex gap-16 mt-12 small muted" style="flex-wrap:wrap">
+                <span>共 <b style="color:var(--text)">{$total}</b> 条</span>
+                <span>按发布时间倒序</span>
+            </div>
+        </section>
+
+        {notempty name="groups"}
+        {volist name="groups" id="rows" key="year"}
+        <section class="card" style="padding:14px 24px 20px">
+            <div class="year-title">{$year} <span>{:count($rows)} 条</span></div>
+            {volist name="rows" id="row"}
+            <a class="archive-item" href="{:content_url($row)}">
+                <time>{$row.published_at|substr=5,5}</time>
+                <span class="grow">{$row.title|default='（无标题）'}</span>
+                {if $row.type == 'post'}<span class="tag tag-grey">文章</span>{else}<span class="tag">笔记</span>{/if}
+            </a>
+            {/volist}
+        </section>
+        {/volist}
+        {else/}
+        <div class="card empty">
+            <svg class="icon"><use href="/static/icons.svg#i-archive"/></svg>
+            还没有可归档的内容
+        </div>
+        {/notempty}
+    </main>
+
+    {include file="layout/aside" /}
+</div>
+
+{include file="layout/footer" /}

@@ -1,0 +1,505 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>站点设置</h2>
+        <p>改动后自动保存，无需手动提交</p>
+    </div>
+    <div class="flex gap-8">
+
+        <span id="auto-save-status" class="tiny faint">改动会自动保存</span>
+    </div>
+</div>
+
+<form id="setting-form" method="post" action="/admin/settings/save">
+    {:csrf_field()}
+
+    <div class="grid-2" style="align-items:start">
+        <div class="col gap-14" style="gap:14px">
+            <!-- 基本信息 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>基本信息</h3></div>
+                <div class="panel-card__body">
+                    <div class="form-group">
+                        <label>站点名称</label>
+                        <input class="input input-block" name="settings[site.name]" value="{$flat.site_name}">
+                    </div>
+                    <div class="form-group">
+                        <label>副标题</label>
+                        <input class="input input-block" name="settings[site.subtitle]" value="{$flat.site_subtitle}">
+                    </div>
+                    <div class="form-group">
+                        <label>站点描述</label>
+                        <textarea class="textarea form-control" name="settings[site.description]" rows="3">{$flat.site_description}</textarea>
+                    </div>
+                    <div class="grid-2" style="gap:14px">
+                        <div class="form-group" style="margin-bottom:0">
+                            <label>站点域名</label>
+                            <input class="input input-block" name="settings[site.domain]" value="{$flat.site_domain}">
+                            <div class="form-hint">留空自动识别当前访问域名并保存</div>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0">
+                            <label>备案号</label>
+                            <input class="input input-block" name="settings[site.icp]" value="{$flat.site_icp}">
+                        </div>
+                    </div>
+                    <div class="form-group mt-16">
+                        <label>版权文案</label>
+                        <input class="input input-block" name="settings[site.copyright]" value="{$flat.site_copyright}">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 外观 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>外观</h3></div>
+                <div class="panel-card__body">
+                    <div class="grid-2" style="gap:14px">
+                        <div class="form-group">
+                            <label>主题色</label>
+                            <input class="input input-block" name="settings[site.theme_color]" value="{$flat.site_theme_color}" placeholder="#3366ff">
+                        </div>
+                        <div class="form-group">
+                            <label>默认模式</label>
+                            <select class="select input-block" name="settings[site.theme_default]">
+                                <option value="auto" {if $themeDefault == 'auto'}selected{/if}>跟随系统</option>
+                                <option value="light" {if $themeDefault == 'light'}selected{/if}>浅色</option>
+                                <option value="dark" {if $themeDefault == 'dark'}selected{/if}>深色</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>链接方式</label>
+                        <div class="flex gap-16" style="flex-wrap:wrap">
+                            <label class="checkbox-line">
+                                <input type="radio" name="settings[site.url_mode]" value="auto" {if $flat.site_url_mode == 'auto' || $flat.site_url_mode == ''}checked{/if}>
+                                自动（推荐）
+                            </label>
+                            <label class="checkbox-line">
+                                <input type="radio" name="settings[site.url_mode]" value="rewrite" {if $flat.site_url_mode == 'rewrite'}checked{/if}>
+                                伪静态（/suibi、/1.html）
+                            </label>
+                            <label class="checkbox-line">
+                                <input type="radio" name="settings[site.url_mode]" value="compat" {if $flat.site_url_mode == 'compat'}checked{/if}>
+                                兼容模式（/index.php?s=/suibi）
+                            </label>
+                        </div>
+                        <div class="form-hint">
+                            「自动」会检测服务器是否支持伪静态：支持就用 /suibi 这种漂亮地址，不支持自动退回 /index.php?s=/suibi，不用手动切换。
+                        </div>
+                    </div>
+
+                    <div class="grid-2" style="gap:14px">
+                        <div class="form-group">
+                            <label>列表每页条数（文章 + 笔记合计）</label>
+                            <input class="input input-block" type="number" name="settings[site.per_page]" value="{$flat.site_per_page}" min="1" max="50">
+                        </div>
+                        <div class="form-group">
+                            <label>建站时间</label>
+                            <input class="input input-block" type="date" name="settings[site.start_date]" value="{$flat.site_start_date}">
+                            <div class="form-hint">右侧栏「Days」按此日期计算建站天数</div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>favicon 地址</label>
+                        <input class="input input-block" name="settings[site.favicon]" value="{$flat.site_favicon}" placeholder="/favicon.ico">
+                    </div>
+                    <div class="form-group mt-16" style="margin-bottom:0">
+                        <label>社交 / 联系方式</label>
+                        <div class="grid-2" style="gap:10px">
+                            <input class="input input-block" name="settings[site.social_github]" value="{$flat.site_social_github}" placeholder="GitHub 主页">
+                            <input class="input input-block" name="settings[site.social_mail]" value="{$flat.site_social_mail}" placeholder="联系邮箱">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 友情链接 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>友情链接</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row">
+                        <span>允许自助申请友链</span>
+                        <input type="checkbox" name="settings[link.apply_enabled]" value="1" {if $on.link_apply_enabled}checked{/if}>
+                    </div>
+                    <div class="form-hint">关闭后前台友链页不再显示申请表单，接口也会拒绝提交；后台仍可手动添加友链。</div>
+                </div>
+            </section>
+
+            <!-- 侧栏模块 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>右侧边栏模块</h3></div>
+                <div class="panel-card__body">
+                    <div class="form-hint" style="margin-bottom:12px">勾选后对应页面右栏显示该模块；内容详情页顺序固定：文章目录 → 作者卡 → 相关推荐，其他页面：作者卡 → 页面信息 → 友链说明 → 数据 → 热力图 → 话题 → 分类 → 订阅。</div>
+
+                    <div class="form-group">
+                        <label>首页</label>
+                        <input type="hidden" name="settings[sidebar.home.__present]" value="1">
+                        <div class="flex gap-12" style="flex-wrap:wrap">
+                            {volist name="sbHome" id="m"}
+                            <label class="checkbox-line"><input type="checkbox" name="settings[sidebar.home][]" value="{$m.key}" {if $m.on}checked{/if}>{$m.label}</label>
+                            {/volist}
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>分类页</label>
+                        <input type="hidden" name="settings[sidebar.category.__present]" value="1">
+                        <div class="flex gap-12" style="flex-wrap:wrap">
+                            {volist name="sbCategory" id="m"}
+                            <label class="checkbox-line"><input type="checkbox" name="settings[sidebar.category][]" value="{$m.key}" {if $m.on}checked{/if}>{$m.label}</label>
+                            {/volist}
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>内容详情页（文章 / 笔记）</label>
+                        <input type="hidden" name="settings[sidebar.content.__present]" value="1">
+                        <div class="flex gap-12" style="flex-wrap:wrap">
+                            {volist name="sbContent" id="m"}
+                            <label class="checkbox-line"><input type="checkbox" name="settings[sidebar.content][]" value="{$m.key}" {if $m.on}checked{/if}>{$m.label}</label>
+                            {/volist}
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:0">
+                        <label>独立页面（关于 / 友链 / 归档 / 排行等）</label>
+                        <input type="hidden" name="settings[sidebar.page.__present]" value="1">
+                        <div class="flex gap-12" style="flex-wrap:wrap">
+                            {volist name="sbPage" id="m"}
+                            <label class="checkbox-line"><input type="checkbox" name="settings[sidebar.page][]" value="{$m.key}" {if $m.on}checked{/if}>{$m.label}</label>
+                            {/volist}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 移动端底部导航 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>移动端底部导航</h3></div>
+                <div class="panel-card__body">
+                    <div class="form-group" style="margin-bottom:0">
+                        <label>导航项</label>
+                        <textarea class="textarea form-control" name="settings[nav.bottom_tabs]" rows="6"
+                                  placeholder="首页|/|home">{$flat.nav_bottom_tabs}</textarea>
+                        <div class="form-hint">
+                            每行一项，格式「名称|链接|图标」，图标名取自 <code>/static/icons.svg</code>：home、pen、archive、user、search、star、grid、tag、link、image、doc、clock、tool。<br>
+                            留空恢复默认四项；最多 5 项，建议 3–5 项。
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEO -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>SEO</h3></div>
+                <div class="panel-card__body">
+                    <div class="form-group">
+                        <label>默认标题</label>
+                        <input class="input input-block" name="settings[seo.title]" value="{$flat.seo_title}">
+                    </div>
+                    <div class="form-group">
+                        <label>默认描述</label>
+                        <textarea class="textarea form-control" name="settings[seo.description]" rows="2">{$flat.seo_description}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>关键词</label>
+                        <input class="input input-block" name="settings[seo.keywords]" value="{$flat.seo_keywords}">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0">
+                        <label>统计代码（插入 head）</label>
+                        <textarea class="textarea form-control" name="settings[seo.stat_code]" rows="3" placeholder="&lt;script&gt;...&lt;/script&gt;">{$flat.seo_stat_code}</textarea>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col gap-14" style="gap:14px">
+            <!-- 用户注册 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>用户注册</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row"><span>开放注册</span><input type="checkbox" name="settings[user.register_enabled]" value="1" {if $on.user_register_enabled}checked{/if}></div>
+                    <div class="side-row"><span>注册需要邮箱验证</span><input type="checkbox" name="settings[user.register_verify]" value="1" {if $on.user_register_verify}checked{/if}></div>
+                    <div class="form-hint">关闭「开放注册」后前台注册入口隐藏；开启邮箱验证前请先配置并启用「邮件通知」，否则无法发送验证码。</div>
+                </div>
+            </section>
+
+            <!-- QQ 登录 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>QQ 登录</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row">
+                        <span>开启 QQ 登录</span>
+                        <input type="checkbox" name="settings[qq.enabled]" value="1" {if $on.qq_enabled}checked{/if}>
+                    </div>
+                    <div class="form-group mt-16">
+                        <label>APP ID</label>
+                        <input class="input input-block" name="settings[qq.app_id]" value="{$flat.qq_app_id}" placeholder="QQ 互联应用 AppID">
+                    </div>
+                    <div class="form-group">
+                        <label>APP Key</label>
+                        <input class="input input-block" name="settings[qq.app_key]" value="{$flat.qq_app_key}" placeholder="QQ 互联应用 AppKey">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0">
+                        <label>回调地址（可留空）</label>
+                        <input class="input input-block" name="settings[qq.callback]" value="{$flat.qq_callback}" placeholder="留空自动使用 https://域名/qq/callback">
+                        <div class="form-hint">需与 QQ 互联控制台填写的回调地址完全一致；开启后前台登录弹窗显示「QQ 登录」，采用弹窗授权。QQ 未绑定账号时不能直接登录，会提示先到个人中心绑定。</div>
+                    </div>
+                </div>
+            </section>
+
+            
+
+            <!-- 微信登录 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>微信登录</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row">
+                        <span>开启微信登录</span>
+                        <input type="checkbox" name="settings[wechat_login.enabled]" value="1" {if $on.wechat_login_enabled}checked{/if}>
+                    </div>
+                    <div class="form-hint">微信内打开站点时自动使用公众号网页授权；电脑端使用开放平台网站应用扫码登录。</div>
+                    <div class="form-group mt-16">
+                        <label>网站应用 APP ID（扫码登录）</label>
+                        <input class="input input-block" name="settings[wechat_login.app_id]" value="{$flat.wechat_login_app_id}" placeholder="微信开放平台网站应用 AppID">
+                    </div>
+                    <div class="form-group">
+                        <label>网站应用 APP Secret</label>
+                        <input class="input input-block" name="settings[wechat_login.app_secret]" value="{$flat.wechat_login_app_secret}" placeholder="微信开放平台网站应用 AppSecret">
+                    </div>
+                    <div class="form-group">
+                        <label>扫码回调地址（可留空）</label>
+                        <input class="input input-block" name="settings[wechat_login.callback]" value="{$flat.wechat_login_callback}" placeholder="留空自动使用 https://域名/wechat/callback">
+                    </div>
+                    <div class="form-group">
+                        <label>公众号 APP ID（微信内 H5 授权）</label>
+                        <input class="input input-block" name="settings[wechat_login.mp_app_id]" value="{$flat.wechat_login_mp_app_id}" placeholder="微信公众号 AppID，可留空">
+                    </div>
+                    <div class="form-group">
+                        <label>公众号 APP Secret</label>
+                        <input class="input input-block" name="settings[wechat_login.mp_app_secret]" value="{$flat.wechat_login_mp_app_secret}" placeholder="微信公众号 AppSecret，可留空">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0">
+                        <label>公众号回调地址（可留空）</label>
+                        <input class="input input-block" name="settings[wechat_login.mp_callback]" value="{$flat.wechat_login_mp_callback}" placeholder="留空自动使用 https://域名/wechat/callback">
+                        <div class="form-hint">网站应用需在微信开放平台配置「授权回调域」（填域名）；公众号需在后台配置「网页授权域名」。微信未绑定账号时不能直接登录，会提示先到个人中心绑定。公众号与网站应用需绑定同一开放平台主体才能通过 unionid 识别同一用户。</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- GitHub 登录 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>GitHub 登录</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row">
+                        <span>开启 GitHub 登录</span>
+                        <input type="checkbox" name="settings[github.enabled]" value="1" {if $on.github_enabled}checked{/if}>
+                    </div>
+                    <div class="form-group mt-16">
+                        <label>Client ID</label>
+                        <input class="input input-block" name="settings[github.client_id]" value="{$flat.github_client_id}" placeholder="GitHub OAuth App 的 Client ID">
+                    </div>
+                    <div class="form-group">
+                        <label>Client Secret</label>
+                        <input class="input input-block" name="settings[github.client_secret]" value="{$flat.github_client_secret}" placeholder="GitHub OAuth App 的 Client Secret">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0">
+                        <label>回调地址（可留空）</label>
+                        <input class="input input-block" name="settings[github.callback]" value="{$flat.github_callback}" placeholder="留空自动使用 https://域名/github/callback">
+                        <div class="form-hint">在 GitHub → Settings → Developer settings → OAuth Apps 新建应用，回调地址需完全一致；开启后前台登录弹窗显示「GitHub 登录」。未绑定账号时不能直接登录，会提示先到个人中心绑定。</div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- 内容显示 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>内容显示</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row" style="margin-bottom:0">
+                        <span>显示阅读量</span>
+                        <input type="checkbox" name="settings[site.show_views]" value="1" {if $on.site_show_views}checked{/if}>
+                    </div>
+                    <div class="form-hint">关闭后前台文章 / 笔记卡片与详情页不显示浏览量。</div>
+                </div>
+            </section>
+
+            <!-- 评论 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>评论</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row"><span>开启评论</span><input type="checkbox" name="settings[comment.enabled]" value="1" {if $on.comment_enabled}checked{/if}></div>
+                    <div class="side-row"><span>需要审核</span><input type="checkbox" name="settings[comment.audit]" value="1" {if $on.comment_audit}checked{/if}></div>
+                    <div class="side-row"><span>允许游客评论</span><input type="checkbox" name="settings[comment.allow_guest]" value="1" {if $on.comment_allow_guest}checked{/if}></div>
+                    <div class="grid-2" style="gap:10px;margin-top:12px">
+                        <div class="form-group" style="margin-bottom:0">
+                            <label>间隔（秒）</label>
+                            <input class="input input-block" type="number" name="settings[comment.interval]" value="{$flat.comment_interval}">
+                        </div>
+                        <div class="form-group" style="margin-bottom:0">
+                            <label>每小时上限</label>
+                            <input class="input input-block" type="number" name="settings[comment.hourly_limit]" value="{$flat.comment_hourly_limit}">
+                        </div>
+                    </div>
+                    <div class="form-group mt-16">
+                        <label>每页评论数</label>
+                        <input class="input input-block" type="number" name="settings[comment.per_page]" value="{$flat.comment_per_page}" min="1" max="100">
+                        <div class="form-hint">内容详情页的评论按主评论分页，回复跟随主评论展示；默认 20</div>
+                    </div>
+                    <div class="form-group mt-16" style="margin-bottom:0">
+                        <label>敏感词（逗号分隔）</label>
+                        <textarea class="textarea form-control" name="settings[comment.sensitive]" rows="2">{$flat.comment_sensitive}</textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 邮件 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>邮件通知</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row"><span>开启邮件通知</span><input type="checkbox" name="settings[mail.enabled]" value="1" {if $on.mail_enabled}checked{/if}></div>
+                    <div class="grid-2" style="gap:10px;margin-top:12px">
+                        <div class="form-group">
+                            <label>SMTP 主机</label>
+                            <input class="input input-block" name="settings[mail.host]" value="{$flat.mail_host}" placeholder="smtp.exmail.qq.com">
+                        </div>
+                        <div class="form-group">
+                            <label>端口（465/587）</label>
+                            <input class="input input-block" name="settings[mail.port]" value="{$flat.mail_port}">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>账号</label>
+                        <input class="input input-block" name="settings[mail.user]" value="{$flat.mail_user}">
+                    </div>
+                    <div class="form-group">
+                        <label>密码 / 授权码</label>
+                        <input class="input input-block" type="password" name="settings[mail.pass]" value="" placeholder="{if $mailPassSet}已设置，留空不修改{else}未设置{/if}" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label>发件人（含名称）</label>
+                        <input class="input input-block" name="settings[mail.from]" value="{$flat.mail_from}">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0">
+                        <label>收件邮箱</label>
+                        <input class="input input-block" name="settings[mail.to]" value="{$flat.mail_to}">
+                    </div>
+                    <div class="between mt-16" style="margin-bottom:0">
+                        <span class="small faint">配置保存后，可发一封测试邮件验证 SMTP 是否可用</span>
+                        <button class="btn btn-ghost btn-sm" type="submit" form="test-mail-form">发送测试邮件</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 微信 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>企业微信通知</h3></div>
+                <div class="panel-card__body">
+                    <div class="side-row"><span>开启微信通知</span><input type="checkbox" name="settings[wechat.enabled]" value="1" {if $on.wechat_enabled}checked{/if}></div>
+                    <div class="form-group mt-16" style="margin-bottom:0">
+                        <label>群机器人 Webhook</label>
+                        <input class="input input-block" name="settings[wechat.webhook]" value="{$flat.wechat_webhook}" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...">
+                        <div class="form-hint">企业微信群 → 群设置 → 群机器人 → 添加 → 复制 Webhook 地址。</div>
+                    </div>
+                    <div class="between mt-16" style="margin-bottom:0">
+                        <span class="small faint">配置保存后，可发一条测试消息验证机器人是否可用</span>
+                        <button class="btn btn-ghost btn-sm" type="submit" form="test-wechat-form">发送测试消息</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 存储与备份 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>存储与备份</h3></div>
+                <div class="panel-card__body">
+                    <div class="grid-2" style="gap:10px">
+                        <div class="form-group" style="margin-bottom:0">
+                            <label>图片大小上限（MB）</label>
+                            <input class="input input-block" type="number" name="settings[storage.max_size]" value="{$flat.storage_max_size}">
+                        </div>
+                        <div class="form-group" style="margin-bottom:0">
+                            <label>备份保留天数</label>
+                            <input class="input input-block" type="number" name="settings[backup.keep_days]" value="{$flat.backup_keep_days}">
+                        </div>
+                    </div>
+                    <div class="form-hint" style="margin-top:10px;line-height:1.9">
+                        服务器单文件上传上限：<b style="color:var(--text)">{$uploadLimitText}</b>
+                        （由 php.ini 的 <code style="font-family:var(--mono);font-size:12px">upload_max_filesize</code> /
+                        <code style="font-family:var(--mono);font-size:12px">post_max_size</code> 取较小值决定，需修改服务器配置才能提高）；<br>
+                        站点图片上限：<b style="color:var(--text)"><span data-site-upload-limit>{$flat.storage_max_size}</span> MB</b>，超出任一上限时上传都会被拦截并弹窗提示。
+                    </div>
+                    <div class="flex gap-8 mt-16">
+                        <a class="btn btn-sm btn-ghost" href="/admin/backups">备份管理</a>
+                        <a class="btn btn-sm btn-ghost" href="/admin/media">媒体库</a>
+                    </div>
+                </div>
+            </section>
+
+<!-- 程序更新 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>程序更新</h3></div>
+                <div class="panel-card__body">
+                    <div class="between">
+                        <span>当前版本</span>
+                        <span class="tag tag-grey" data-app-version>v{$appVersion}</span>
+                    </div>
+
+                    <div class="form-group mt-16">
+                        <label>更新服务器地址</label>
+                        <input class="input input-block" name="settings[update.api]" value="{$flat.update_api}" placeholder="https://update.example.com/finally-blog/manifest.json">
+                        <div class="form-hint">填 manifest.json 的完整地址；留空表示不检查更新。</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>更新通道</label>
+                        <select class="input input-block" name="settings[update.channel]">
+                            <option value="stable" {if $flat.update_channel != 'beta'}selected{/if}>正式版（stable）</option>
+                            <option value="beta" {if $flat.update_channel == 'beta'}selected{/if}>测试版（beta）</option>
+                        </select>
+                    </div>
+
+                    <div class="between" style="gap:10px;flex-wrap:wrap;align-items:flex-start">
+                        <div class="form-hint" style="margin:0;max-width:70%">
+                            按小版本逐个升级，不会跨版本跳转；每个版本升级前都会先备份数据库与文件。
+                        </div>
+                        <button class="btn btn-ghost btn-sm" type="button" data-update-check>检查更新</button>
+                    </div>
+
+                    <div id="update-panel" hidden style="margin-top:12px"></div>
+                </div>
+            </section>
+
+            
+            <!-- 通知日志 -->
+            <section class="panel-card">
+                <div class="panel-card__head"><h3>最近通知</h3></div>
+                <div class="panel-card__body" style="padding:8px 18px">
+                    {volist name="mailLogs" id="log"}
+                    <div class="between tiny" style="padding:6px 0;border-bottom:1px dashed var(--line)">
+                        <span class="faint">{$log.create_time|date='m-d H:i'} · {$log.channel}</span>
+                        <span class="{if $log.status == 1}trend-up{else}trend-down{/if}">
+                            {if $log.status == 1}成功{else}失败{/if}
+                        </span>
+                    </div>
+                    {/volist}
+                    {empty name="mailLogs"}
+                    <div class="empty" style="padding:16px 0">还没有通知记录</div>
+                    {/empty}
+                </div>
+            </section>
+        </div>
+    </div>
+</form>
+
+<form id="test-mail-form" method="post" action="/admin/settings/test-mail" hidden>
+    {:csrf_field()}
+</form>
+
+<form id="test-wechat-form" method="post" action="/admin/settings/test-wechat" hidden>
+    {:csrf_field()}
+</form>
+
+<script src="{:asset('/static/js/settings.js')}"></script>
+<script src="{:asset('/static/js/update.js')}"></script>
+{include file="admin/layout/footer" /}

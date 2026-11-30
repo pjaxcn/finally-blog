@@ -1,0 +1,141 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>{$pageTitle}</h2>
+        <p>{if $content.id}最后更新 {$content.update_time|date='Y-m-d H:i'}{else}支持 Markdown，正文中的 #话题 会自动关联{/if}</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/admin/contents">返回列表</a>
+</div>
+
+<form method="post" action="/admin/contents/save" id="content-form">
+    {:csrf_field()}
+    {if $content.id}<input type="hidden" name="id" value="{$content.id}">{/if}
+
+    <div class="edit-grid">
+        <section class="panel-card">
+            <div style="padding:18px 20px 0">
+                <input class="edit-title" name="title" value="{$content.title}" placeholder="输入标题…" required>
+            </div>
+
+            <div class="toolbar">
+                <span class="small faint">正文（Markdown）</span>
+                <span class="sep"></span>
+                <button class="tool tool--text" type="button" title="标题" data-md="h2">H</button>
+                <button class="tool tool--text" type="button" title="粗体" data-md="bold" style="font-weight:700">B</button>
+                <button class="tool tool--text" type="button" title="行内代码" data-md="code">&lt;/&gt;</button>
+                <button class="tool tool--text" type="button" title="代码块" data-md="block">{ }</button>
+                <button class="tool tool--text" type="button" title="高亮" data-md="mark">hl</button>
+                <button class="tool tool--text" type="button" title="删除线" data-md="strike" style="text-decoration:line-through">S</button>
+                <button class="tool tool--text" type="button" title="列表" data-md="list">•</button>
+                <button class="tool tool--text" type="button" title="引用" data-md="quote">❝</button>
+                <span class="sep"></span>
+                <button class="tool" type="button" title="插入图片" data-insert-image>
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-image"/></svg>
+                </button>
+                <button class="tool" type="button" title="插入链接" data-insert-link>
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-link"/></svg>
+                </button>
+                <span class="grow"></span>
+                <span class="tiny faint">字数 <b data-word-count>0</b></span>
+            </div>
+
+            <textarea class="edit-area" name="content" placeholder="写点什么…">{$content.content}</textarea>
+
+            <div class="edit-foot">
+                <span class="small faint">已支持标题、列表、引用、代码块、链接与图片</span>
+                <div class="flex gap-6">
+                    <a class="btn btn-sm btn-ghost" href="{if $content.id}{:content_url($content)}{else}/admin/contents{/if}" target="_blank">预览</a>
+                    <button class="btn btn-sm btn-primary" type="submit">保存</button>
+                </div>
+            </div>
+        </section>
+
+        <aside class="panel-card">
+            <div class="side-panel">
+                <h4>发布设置</h4>
+                <input type="hidden" name="type" value="post">
+                <div class="form-row">
+                    <label class="form-label">内容类型</label>
+                    <div class="small muted" style="line-height:1.8">文章（笔记请到前台首页发布框编写）</div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label">状态</label>
+                    <select class="select form-control" name="status">
+                        <option value="publish" {if $content.status == 'publish'}selected{/if}>已发布</option>
+                        <option value="draft" {if $content.status == 'draft' || !$content}selected{/if}>草稿</option>
+                        <option value="pending" {if $content.status == 'pending'}selected{/if}>待审</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label class="form-label">分类</label>
+                    <select class="select form-control" name="category_id">
+                        <option value="0">未分类</option>
+                        {volist name="categories" id="opt"}
+                        <option value="{$opt.id}" {if $content.category_id == $opt.id}selected{/if}>{$opt.name}</option>
+                        {/volist}
+                    </select>
+                </div>
+                <div class="form-row" style="margin-bottom:0">
+                    <label class="form-label">话题（逗号分隔）</label>
+                    <input class="input form-control" name="topics" value="{$topicText}" placeholder="独立开发,ThinkPHP">
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <h4>封面</h4>
+
+                <div class="cover-picker {if $content.cover}has-image{/if}" id="cover-picker"
+                     {if $content.cover}style="background-image:url('{$content.cover}')"{/if}
+                     data-upload-cover role="button" tabindex="0" title="点击上传或更换封面">
+                    <div class="cover-picker__empty">
+                        <svg class="icon"><use href="/static/icons.svg#i-image"/></svg>
+                        <span>点击上传封面</span>
+                        <em>建议 1200×800</em>
+                    </div>
+                    <span class="cover-picker__tip">点击更换封面</span>
+                </div>
+
+                <div class="flex gap-6 mt-12" style="flex-wrap:wrap">
+                    <button class="btn btn-sm btn-ghost" type="button" data-upload-cover>上传</button>
+                    <a class="btn btn-sm btn-ghost" href="/admin/media">媒体库</a>
+                    <button class="btn btn-sm btn-ghost" type="button" id="cover-remove"
+                            {if !$content.cover}style="display:none"{/if}>移除</button>
+                </div>
+
+                <input class="input form-control mt-12" name="cover" id="cover-input"
+                       value="{$content.cover}" placeholder="或粘贴图片地址">
+                <div class="form-hint">有封面时卡片显示配图，留空则为纯文字。</div>
+            </div>
+
+            <div class="side-panel">
+                <h4>摘要与链接</h4>
+                <div class="form-row">
+                    <label class="form-label">摘要（列表卡片描述）</label>
+                    <textarea class="textarea form-control" name="excerpt" rows="3">{$content.excerpt}</textarea>
+                </div>
+                <div class="form-row" style="margin-bottom:0">
+                    <label class="form-label">自定义链接（文章）</label>
+                    <input class="input form-control" name="slug" value="{$content.slug}" placeholder="留空自动生成">
+                    <div class="form-hint">前台地址：{if $content.id}{:content_url($content)}{else}保存后生成{/if}（填了自定义链接后旧地址会 301 跳转）</div>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <h4>可见性</h4>
+                <div class="side-row">
+                    <span>置顶到首页</span>
+                    <input type="checkbox" name="is_top" value="1" {if $content.is_top}checked{/if}>
+                </div>
+                <div class="side-row">
+                    <span>允许评论</span>
+                    <input type="checkbox" name="allow_comment" value="1" {if $content.allow_comment}checked{/if}>
+                </div>
+            </div>
+        </aside>
+    </div>
+</form>
+
+<script src="{:asset('/static/js/media.js')}"></script>
+<script src="{:asset('/static/js/content-autosave.js')}"></script>
+{include file="admin/layout/footer" /}

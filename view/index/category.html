@@ -1,0 +1,56 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <section class="card page-hero">
+            <div class="flex gap-8">
+                <svg class="icon" style="color:var(--brand)"><use href="/static/icons.svg#i-{$category.icon|default='doc'}"/></svg>
+                <span class="small faint">分类</span>
+            </div>
+            <h1>{$category.name}</h1>
+            {if $category.description}<p class="muted small" style="margin-top:8px;line-height:1.8;max-width:560px">{$category.description}</p>{/if}
+            <div class="flex gap-8 mt-12" style="flex-wrap:wrap">
+                <span class="chip">共 {$total} 篇</span>
+                {volist name="children" id="child"}
+                <a class="chip tag-grey" href="/{$child.slug}">{$child.name}</a>
+                {/volist}
+            </div>
+        </section>
+
+        <div class="tabbar">
+            <a class="tab {if $sort == 'latest'}active{/if}" href="/{$category.slug}">最新</a>
+            <a class="tab {if $sort == 'hot'}active{/if}" href="/{$category.slug}?sort=hot">最热</a>
+            <a class="tab {if $sort == 'comments'}active{/if}" href="/{$category.slug}?sort=comments">最多评论</a>
+            <span class="grow"></span>
+            <span class="small faint" style="padding-right:8px">{$total} 篇</span>
+        </div>
+
+        {notempty name="items"}
+        {volist name="items" id="item"}
+        {include file="layout/card" /}
+        {/volist}
+        {else/}
+        <div class="card empty">
+            <svg class="icon"><use href="/static/icons.svg#i-doc"/></svg>
+            这个分类下还没有内容
+        </div>
+        {/notempty}
+
+        {if $pager && $pager.last > 1}
+        <nav class="pager">
+            {if $pager.hasPrev}<a href="?page={$pager.current-1}{if $pager.base}&{$pager.base}{/if}">上一页</a>{/if}
+            {volist name="pager.pages" id="p"}
+            <a class="{if $p == $pager.current}active{/if}" href="?page={$p}{if $pager.base}&{$pager.base}{/if}">{$p}</a>
+            {/volist}
+            {if $pager.hasNext}<a href="?page={$pager.current+1}{if $pager.base}&{$pager.base}{/if}">下一页</a>{/if}
+        </nav>
+        {/if}
+    </main>
+
+    {include file="layout/aside" /}
+</div>
+
+{include file="layout/footer" /}

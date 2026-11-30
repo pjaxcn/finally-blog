@@ -1,0 +1,86 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>{$pageTitle}</h2>
+        <p>{if $user.id}用户名创建后不可修改，留空密码表示不修改{else}创建后可用该账号登录前台或后台（取决于角色权限）{/if}</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/admin/users">返回列表</a>
+</div>
+
+<form method="post" action="/admin/users/save">
+    {:csrf_field()}
+    {if $user.id}<input type="hidden" name="id" value="{$user.id}">{/if}
+
+    <div class="grid-2" style="align-items:start">
+        <section class="panel-card">
+            <div class="panel-card__head"><h3>基本信息</h3></div>
+            <div class="panel-card__body">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input class="input input-block" name="username" value="{$user.username}" placeholder="3-20 位字母、数字或下划线" required>
+                    <div class="form-hint">修改后该用户需用新用户名登录（邮箱仍可登录）</div>
+                </div>
+                <div class="form-group">
+                    <label>昵称</label>
+                    <input class="input input-block" name="nickname" value="{$user.nickname}" maxlength="20" required>
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input class="input input-block" type="email" name="email" value="{$user.email}" required>
+                </div>
+                <div class="form-group">
+                    <label>简介</label>
+                    <textarea class="textarea form-control" name="bio" rows="3" maxlength="120">{$user.bio}</textarea>
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                    <label>{if $user.id}重置密码（留空不修改）{else}初始密码{/if}</label>
+                    <input class="input input-block" type="password" name="password" placeholder="至少 6 位" autocomplete="new-password" {if !$user.id}required{/if}>
+                </div>
+            </div>
+        </section>
+
+        <aside class="panel-card">
+            <div class="side-panel">
+                <h4>权限与状态</h4>
+                <div class="form-row">
+                    <label class="form-label">角色</label>
+                    <select class="select form-control" name="role_id">
+                        {volist name="roles" id="role"}
+                        <option value="{$role.id}" {if $user.role_id == $role.id}selected{/if}>
+                            {$role.name}{if $role.is_super == 1}（全部权限）{/if}
+                        </option>
+                        {/volist}
+                    </select>
+                    {if $user.id == $adminUser.id}
+                    <div class="form-hint">不能修改自己的角色，避免误操作导致失去后台权限。</div>
+                    {/if}
+                </div>
+                <div class="form-row" style="margin-bottom:0">
+                    <label class="form-label">账号状态</label>
+                    <select class="select form-control" name="status">
+                        <option value="1" {if $user.status == 1}selected{/if}>启用</option>
+                        <option value="0" {if $user.status == 0}selected{/if}>禁用</option>
+                    </select>
+                    <div class="form-hint">禁用后无法登录前台与后台，已发布内容不受影响。</div>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <h4>角色说明</h4>
+                <div class="small muted" style="line-height:1.9">
+                    <b>超级管理员</b>：全部权限（含笔记、媒体库、工具、用户、备份、站点设置）；<br>
+                    <b>副站长</b>：可管理超管以外的所有内容（编辑 / 删除 / 改分类 / 置顶 / 改状态），评论审核、分类、话题、页面、友链、图片上传与删除、访问统计；<br>
+                    <b>作者</b>：只能创建、编辑、删除自己的文章，写文章时可上传图片，无分类 / 话题 / 评论 / 页面 / 友链 / 统计；<br>
+                    <b>注册用户</b>：无后台权限，仅前台互动（评论、点赞、收藏）。
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <button class="btn btn-primary btn-block" type="submit">{if $user.id}保存修改{else}创建用户{/if}</button>
+            </div>
+        </aside>
+    </div>
+</form>
+
+{include file="admin/layout/footer" /}

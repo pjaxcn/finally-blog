@@ -1,0 +1,151 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>概览</h2>
+        <p>站点内容、访问与待办一览</p>
+    </div>
+    <div class="flex gap-8">
+        <a class="btn btn-ghost btn-sm" href="/" target="_blank"><svg class="icon icon-sm"><use href="/static/icons.svg#i-external"/></svg>查看站点</a>
+        <a class="btn btn-primary btn-sm" href="/admin/contents/create"><svg class="icon icon-sm"><use href="/static/icons.svg#i-plus"/></svg>写文章</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="panel-card stat-card">
+        <div class="stat-card__top">
+            <span class="stat-card__label">内容总数</span>
+            <span class="stat-card__icon"><svg class="icon icon-sm"><use href="/static/icons.svg#i-doc"/></svg></span>
+        </div>
+        <div class="stat-card__num">{$stats.contents}</div>
+        <div class="stat-card__foot">{$stats.notes} 笔记 · {$stats.posts} 文章 · {$stats.draft} 待处理</div>
+    </div>
+    <div class="panel-card stat-card">
+        <div class="stat-card__top">
+            <span class="stat-card__label">累计浏览</span>
+            <span class="stat-card__icon"><svg class="icon icon-sm"><use href="/static/icons.svg#i-eye"/></svg></span>
+        </div>
+        <div class="stat-card__num">{$stats.views}</div>
+        <div class="stat-card__foot">已发布内容累计</div>
+    </div>
+    <div class="panel-card stat-card">
+        <div class="stat-card__top">
+            <span class="stat-card__label">待审评论</span>
+            <span class="stat-card__icon"><svg class="icon icon-sm"><use href="/static/icons.svg#i-comment"/></svg></span>
+        </div>
+        <div class="stat-card__num">{$stats.pending}</div>
+        <div class="stat-card__foot">已通过 {$stats.comments} 条</div>
+    </div>
+    <div class="panel-card stat-card">
+        <div class="stat-card__top">
+            <span class="stat-card__label">注册用户</span>
+            <span class="stat-card__icon"><svg class="icon icon-sm"><use href="/static/icons.svg#i-user"/></svg></span>
+        </div>
+        <div class="stat-card__num">{$stats.users}</div>
+        <div class="stat-card__foot">含管理员账号</div>
+    </div>
+</div>
+
+<div class="grid-2 mt-16">
+    <section class="panel-card">
+        <div class="panel-card__head">
+            <h3>近 14 天发布</h3>
+            <span class="small faint">共 {:array_sum(array_column($trend, 'count'))} 条</span>
+        </div>
+        <div class="panel-card__body">
+            <div class="bars">
+                {volist name="trend" id="point"}
+                <div class="bar-col">
+                    <div class="bar" style="height:{$point.percent}%" title="{$point.date} · {$point.count} 条"></div>
+                    <small>{$point.label|substr=3,5}</small>
+                </div>
+                {/volist}
+            </div>
+        </div>
+    </section>
+
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>快捷操作</h3></div>
+        <div class="panel-card__body">
+            <div class="col gap-10">
+                <a class="btn btn-primary btn-block" href="/admin/contents/create"><svg class="icon icon-sm"><use href="/static/icons.svg#i-pen"/></svg>写一篇文章</a>
+                <a class="btn btn-ghost btn-block" href="/admin/contents"><svg class="icon icon-sm"><use href="/static/icons.svg#i-doc"/></svg>管理全部内容</a>
+                <a class="btn btn-ghost btn-block" href="/admin/comments"><svg class="icon icon-sm"><use href="/static/icons.svg#i-comment"/></svg>处理 {$stats.pending} 条待审评论</a>
+                {if $showLinkMenu}
+                <a class="btn btn-ghost btn-block" href="/admin/links"><svg class="icon icon-sm"><use href="/static/icons.svg#i-link"/></svg>友链与申请</a>
+                {/if}
+            </div>
+            <div class="divider mt-16 mb-16"></div>
+            <div class="between small"><span class="muted">回收站</span><span>{$adminCounts.trash} 条</span></div>
+            <div class="between small mt-8"><span class="muted">待审内容</span><span>{$adminCounts.pending} 条</span></div>
+        </div>
+    </section>
+</div>
+
+<div class="grid-2 mt-16">
+    <section class="panel-card">
+        <div class="panel-card__head">
+            <h3>最近内容</h3>
+            <a class="link-btn" href="/admin/contents">全部</a>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>标题</th><th style="width:70px">类型</th><th style="width:84px">状态</th><th style="width:86px">时间</th></tr></thead>
+                <tbody>
+                    {volist name="latest" id="row"}
+                    <tr>
+                        <td>
+                            <a class="cell-title" href="/admin/contents/{$row.id}/edit">
+                                {if $row.title}{$row.title}{else}{$row.content|excerpt_text=28}{/if}
+                            </a>
+                        </td>
+                        <td>{if $row.type == 'post'}<span class="tag tag-grey">文章</span>{else}<span class="tag">笔记</span>{/if}</td>
+                        <td>
+                            {if $row.status == 'publish'}<span class="tag tag-ok">已发布</span>
+                            {elseif $row.status == 'draft'}<span class="tag tag-warn">草稿</span>
+                            {elseif $row.status == 'pending'}<span class="tag tag-warn">待审</span>
+                            {else}<span class="tag tag-grey">回收站</span>{/if}
+                        </td>
+                        <td class="small faint">{$row.update_time|date='m-d H:i'}</td>
+                    </tr>
+                    {/volist}
+                    {empty name="latest"}
+                    <tr><td colspan="4" class="small faint" style="text-align:center;padding:24px">还没有内容</td></tr>
+                    {/empty}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel-card">
+        <div class="panel-card__head">
+            <h3>待审评论</h3>
+            <a class="link-btn" href="/admin/comments">去处理</a>
+        </div>
+        <div class="panel-card__body">
+            {notempty name="pendingComments"}
+            {volist name="pendingComments" id="c"}
+            <div style="padding:10px 0;{if $key > 1}border-top:1px solid var(--line){/if}">
+                <div class="flex gap-8">
+                    <div class="avatar" style="width:28px;height:28px;font-size:11px">{$c.nickname|mb_substr=0,1}</div>
+                    <div class="grow">
+                        <div class="small"><b>{$c.nickname}</b> <span class="faint tiny">· {$c.create_time|time_ago}</span></div>
+                        <div class="small muted mt-8">{$c.content|excerpt_text=60}</div>
+                    </div>
+                </div>
+                <form method="post" action="/admin/comments/status" class="flex gap-6 mt-8" style="padding-left:36px">
+                    {:csrf_field()}
+                    <input type="hidden" name="id" value="{$c.id}">
+                    <input type="hidden" name="status" value="approved">
+                    <button class="btn btn-sm btn-primary" type="submit">通过</button>
+                </form>
+            </div>
+            {/volist}
+            {else/}
+            <div class="empty" style="padding:26px 0">没有待审评论</div>
+            {/notempty}
+        </div>
+    </section>
+</div>
+
+{include file="admin/layout/footer" /}

@@ -1,0 +1,69 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>编辑工具</h2>
+        <p>修改名称、详细介绍{if !$isLink}，或替换文件{/if}</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/admin/tools">返回列表</a>
+</div>
+
+<div class="grid-2">
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>基本信息</h3></div>
+        <div class="panel-card__body">
+            <form method="post" action="/admin/tools/update" enctype="multipart/form-data">
+                {:csrf_field()}
+                <input type="hidden" name="id" value="{$item.id}">
+
+                <div class="form-group">
+                    <label>名称</label>
+                    <input class="input input-block" name="title" value="{$item.title}" required maxlength="120">
+                </div>
+
+                <div class="form-group">
+                    <label>详细介绍</label>
+                    <textarea class="textarea form-control" name="description" rows="5">{$item.description}</textarea>
+                </div>
+
+                {if $isLink}
+                <div class="form-group">
+                    <label>下载链接</label>
+                    <input class="input input-block" name="link_url" value="{$item.link_url}" placeholder="https://..." required>
+                    <div class="form-hint">必须是 http/https 地址，访客点击会跳转并统计次数。</div>
+                </div>
+                {else}
+                <div class="form-group">
+                    <label>替换文件（可选）</label>
+                    <label class="file-picker" data-file-picker>
+                        <input class="file-input" id="tool-file" type="file" name="file">
+                        <svg class="icon file-picker__icon"><use href="/static/icons.svg#i-archive"/></svg>
+                        <span class="file-picker__label" data-file-label>点击选择新文件，或拖拽到这里</span>
+                        <em class="file-picker__hint">不选则保留原文件；支持 {$allowExt}，不超过 {$maxMb}MB</em>
+                    </label>
+                </div>
+                {/if}
+
+                <button class="btn btn-primary" type="submit">保存</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel-card">
+        <div class="panel-card__head"><h3>当前条目</h3></div>
+        <div class="panel-card__body small" style="line-height:2;color:var(--text-2)">
+            <div>类型：{if $isLink}外链{else}文件{/if}</div>
+            {if $isLink}
+            <div style="word-break:break-all">链接：{$item.link_url}</div>
+            {else}
+            <div>文件：{$item.file_name}</div>
+            <div>路径：{$item.path}</div>
+            <div>大小：{$item.size} B</div>
+            {/if}
+            <div>下载次数：{$item.downloads}</div>
+            <div>创建时间：{$item.create_time}</div>
+        </div>
+    </section>
+</div>
+
+{include file="admin/layout/footer" /}

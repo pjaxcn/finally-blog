@@ -1,0 +1,56 @@
+# 用法：把本文件放在 /vol1/1000/blogdata/ 下，在 blogdata 目录执行
+#   docker compose build && docker compose up -d
+#
+# 目录约定：
+#   /vol1/1000/blog      博客程序（代码 + .env + install.lock + runtime + public/storage）
+#   /vol1/1000/blogdata  本文件所在目录（Dockerfile、docker/、mysql/）
+#
+# 镜像只提供 PHP + Apache 环境，镜像内不含任何博客代码。
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: docker.1panel.live/library/php:8.2-apache
+    image: finally-blog:latest
+    container_name: finally-blog
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      APP_DEBUG: "false"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: blog
+      DB_USER: blog
+      DB_PASS: "Blog#Db_2026"
+      DB_PREFIX: pjax_
+    volumes:
+      # 博客程序目录（读写）：代码、运行时缓存、上传文件、备份都在这里
+      - ../blog:/var/www/html
+
+  db:
+    image: docker.1panel.live/library/mysql:8.0
+    container_name: finally-blog-db
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: "Blog#Root_2026"
+      MYSQL_DATABASE: blog
+      MYSQL_USER: blog
+      MYSQL_PASSWORD: "Blog#Db_2026"
+      TZ: Asia/Shanghai
+    volumes:
+      - ./mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s

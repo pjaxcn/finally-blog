@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-theme-default="{:site('site.theme_default', 'auto')}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{$csrfToken}">
+    <meta name="upload-limit" content="{$uploadLimitBytes}" data-text="{$uploadLimitText}" data-site="{$siteUploadMaxMb}">
+    <title>{$pageTitle} · {$siteName} 管理后台</title>
+    <link rel="stylesheet" href="{:asset('/static/css/app.css')}">
+    <script src="{:asset('/static/js/theme.js')}"></script>
+    <script>
+        /* 链接方式：兼容模式（无伪静态）下后台请求统一加 /index.php?s= 前缀 */
+        window.URL_MODE = '{$urlMode}';
+
+        window.adminUrl = function (path) {
+            return window.URL_MODE === 'compat' ? '/index.php?s=' + path : path;
+        };
+
+        /* 前台与其他脚本通用的接口地址helper */
+        window.apiUrl = window.adminUrl;
+
+        /* 当前真实路径：兼容模式下从 ?s= 取，否则用 pathname */
+        window.adminPath = function () {
+            var s = new URLSearchParams(location.search).get('s');
+            return s || location.pathname;
+        };
+
+        /* 自动模式：浏览器补一次伪静态探测，成功后刷新切到漂亮地址 */
+        (function () {
+            if (window.URL_MODE !== 'compat') return;
+            if (document.cookie.indexOf('pjax_rewrite=') !== -1) return;
+
+            try {
+                if (sessionStorage.getItem('pjax_rw_probe') === '1') return;
+                sessionStorage.setItem('pjax_rw_probe', '1');
+            } catch (e) {}
+
+            fetch('/admin/login', { credentials: 'same-origin' })
+                .then(function (res) {
+                    var type = (res.headers.get('content-type') || '').toLowerCase();
+                    var ok = res.ok && type.indexOf('html') !== -1;
+
+                    document.cookie = 'pjax_rewrite=' + (ok ? '1' : '0') + ';path=/;max-age=' + (ok ? 86400 : 600);
+
+                    if (ok) location.reload();
+                })
+                .catch(function () {
+                    document.cookie = 'pjax_rewrite=0;path=/;max-age=600';
+                });
+        })();
+    </script>
+</head>
+<body>
+
+<div class="admin">
+    <aside class="admin-side">
+        <div class="admin-brand">
+            <div class="admin-brand__logo">F</div>
+            <div>{$siteName}</div>
+        </div>
+
+        <a class="menu-link {if $menu == 'dashboard'}active{/if}" href="/admin">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-grid"/></svg>仪表盘
+        </a>
+
+        <div class="menu-label">内容</div>
+        {if $canContent}<a class="menu-link {if $menu == 'content'}active{/if}" href="/admin/contents">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-doc"/></svg>内容管理
+        </a>{/if}
+        {if $canCreate}<a class="menu-link {if $menu == 'create'}active{/if}" href="/admin/contents/create">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-pen"/></svg>写文章
+        </a>{/if}
+        {if $canCategory}<a class="menu-link {if $menu == 'category'}active{/if}" href="/admin/categories">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-tag"/></svg>分类管理
+        </a>{/if}
+        {if $canTopic}<a class="menu-link {if $menu == 'topic'}active{/if}" href="/admin/topics">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-star"/></svg>话题管理
+        </a>{/if}
+        {if $canComment}<a class="menu-link {if $menu == 'comment'}active{/if}" href="/admin/comments">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-comment"/></svg>评论
+            {if $adminCounts.comments > 0}<span class="menu-badge">{$adminCounts.comments}</span>{/if}
+        </a>{/if}
+
+        {if $canPage || $canLink || $canTool || $canMediaMenu}
+        <div class="menu-label">运营</div>
+        {/if}
+        {if $canPage}<a class="menu-link {if $menu == 'page'}active{/if}" href="/admin/pages">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-doc"/></svg>独立页面
+        </a>{/if}
+        {if $showLinkMenu}
+        {if $canLink}<a class="menu-link {if $menu == 'link'}active{/if}" href="/admin/links">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-link"/></svg>友情链接
+            {if $adminCounts.links > 0}<span class="menu-badge">{$adminCounts.links}</span>{/if}
+        </a>{/if}
+        {/if}
+        {if $canTool}
+        {if $showToolMenu}
+        <a class="menu-link {if $menu == 'tool'}active{/if}" href="/admin/tools">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-tool"/></svg>工具下载
+        </a>
+        {/if}
+        {/if}
+        {if $canMediaMenu}<a class="menu-link {if $menu == 'media'}active{/if}" href="/admin/media">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-image"/></svg>媒体库
+        </a>{/if}
+
+        {if $canUser || $canStat || $canBackup || $canSetting}
+        <div class="menu-label">系统</div>
+        {/if}
+        {if $canUser}
+        <a class="menu-link {if $menu == 'user'}active{/if}" href="/admin/users">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-user"/></svg>用户管理
+        </a>
+        {/if}
+        {if $canStat}
+        <a class="menu-link {if $menu == 'stat'}active{/if}" href="/admin/stat">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-grid"/></svg>访问统计
+        </a>
+        {/if}
+        {if $canBackup}
+        <a class="menu-link {if $menu == 'backup'}active{/if}" href="/admin/backups">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-archive"/></svg>数据备份
+        </a>
+        {/if}
+        {if $canSetting}
+        <a class="menu-link {if $menu == 'setting'}active{/if}" href="/admin/settings">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-settings"/></svg>站点设置
+        </a>
+        {/if}
+
+        <div class="admin-side__foot">
+            <a class="menu-link" href="/" target="_blank">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-external"/></svg>查看站点
+            </a>
+            <a class="menu-link" href="/admin/logout">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-logout"/></svg>退出登录
+            </a>
+        </div>
+    </aside>
+
+    <div>
+        <header class="admin-top">
+            <div class="crumb">
+                <span>后台</span>
+                <svg class="icon icon-sm" style="width:13px"><use href="/static/icons.svg#i-chevron"/></svg>
+                <b>{$pageTitle}</b>
+            </div>
+            <div class="admin-top__right">
+                <button class="icon-btn" type="button" data-theme-toggle onclick="toggleTheme()" title="切换主题" aria-label="切换主题">
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-moon"/></svg>
+                </button>
+                <a class="btn btn-sm btn-ghost" href="/admin/contents/create">
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-plus"/></svg>新建
+                </a>
+                <a class="admin-user" href="/me" title="修改个人资料">
+                    <div class="avatar">{$adminInitial}</div>
+                    <div class="small">
+                        <div class="bold">{$adminName}</div>
+                        <div class="tiny faint">{$adminRoleName}</div>
+                    </div>
+                </a>
+            </div>
+        </header>
+
+        <div class="admin-body">
+            {if $notice}<div class="alert alert-ok mb-16">{$notice}</div>{/if}
+            {if $error}<div class="alert alert-error mb-16">{$error}</div>{/if}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>微信登录</title>
+</head>
+<body>
+<p style="font-family:-apple-system,'PingFang SC',sans-serif;text-align:center;margin-top:60px;color:#66758c">
+    正在完成登录…
+</p>
+<script>
+(function () {
+    var payload = {$wechatPayload|raw};
+    var sent = false;
+
+    try {
+        if (window.opener && !window.opener.closed) {
+            window.opener.postMessage(payload, location.origin);
+            sent = true;
+        }
+    } catch (e) {}
+
+    setTimeout(function () {
+        if (sent) {
+            window.close();
+            return;
+        }
+
+        location.href = payload.type === 'wechat-auth-success' ? '/me' : '/?auth=login';
+    }, 200);
+})();
+</script>
+</body>
+</html>

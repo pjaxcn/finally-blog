@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>登录 · {$siteName} 管理后台</title>
+    <link rel="stylesheet" href="{:asset('/static/css/app.css')}">
+</head>
+<body class="alogin-body">
+
+<div class="alogin">
+    <span class="alogin__glow alogin__glow--a"></span>
+    <span class="alogin__glow alogin__glow--b"></span>
+
+    <div class="alogin__card">
+        <div class="alogin__brand">
+            <span class="alogin__logo">F</span>
+            <span class="alogin__site">{$siteName}</span>
+            <span class="alogin__badge">管理后台</span>
+        </div>
+
+        <h1 class="alogin__title">用户登录</h1>
+        <p class="alogin__sub">欢迎回来，请输入您的账号信息</p>
+
+        {if $error}
+        <div class="alogin__error">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-bell"/></svg>
+            <span>{$error}</span>
+        </div>
+        {/if}
+
+        <form class="alogin__form" method="post" action="/admin/login" id="alogin-form">
+            {:csrf_field()}
+
+            <label class="auth-field">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-user"/></svg>
+                <input type="text" name="account" id="alogin-account" placeholder="用户名 / 邮箱" required autocomplete="username">
+            </label>
+
+            <label class="auth-field">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-lock"/></svg>
+                <input type="password" name="password" id="alogin-password" placeholder="请输入密码" required autocomplete="current-password">
+                <button class="alogin__eye" type="button" id="alogin-eye" aria-label="显示密码">
+                    <svg class="icon icon-sm"><use href="/static/icons.svg#i-eye"/></svg>
+                </button>
+            </label>
+
+            <div class="auth-row">
+                <label class="auth-check">
+                    <input type="checkbox" id="alogin-remember" value="1">
+                    <span>记住登录信息</span>
+                </label>
+                <a class="auth-link" href="/" target="_blank">返回首页</a>
+            </div>
+
+            <button class="auth-submit" type="submit">
+                <span>立即登录</span>
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-arrow-right"/></svg>
+            </button>
+        </form>
+
+        <div class="auth-dashed alogin__dashed"><span>仅限管理员访问</span></div>
+    </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY     = 'pjax_admin_account';
+  var form    = document.getElementById('alogin-form');
+  var account = document.getElementById('alogin-account');
+  var remember = document.getElementById('alogin-remember');
+  var pwd     = document.getElementById('alogin-password');
+  var eye     = document.getElementById('alogin-eye');
+
+  /* 记住登录信息：只记住账号，密码永远不落地 */
+  if (form && account && remember) {
+    try {
+      var saved = localStorage.getItem(KEY);
+      if (saved) {
+        account.value = saved;
+        remember.checked = true;
+      }
+    } catch (err) {}
+
+    form.addEventListener('submit', function () {
+      try {
+        if (remember.checked && account.value.trim() !== '') {
+          localStorage.setItem(KEY, account.value.trim());
+        } else {
+          localStorage.removeItem(KEY);
+        }
+      } catch (err) {}
+    });
+  }
+
+  /* 密码显示 / 隐藏 */
+  if (eye && pwd) {
+    eye.addEventListener('click', function () {
+      var show = pwd.type === 'password';
+      pwd.type = show ? 'text' : 'password';
+      eye.classList.toggle('is-on', show);
+      eye.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+    });
+  }
+})();
+</script>
+
+</body>
+</html>

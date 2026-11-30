@@ -1,0 +1,55 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <section class="card about-hero">
+            <div class="avatar">{$siteName|mb_substr=0,1}</div>
+            <div class="grow">
+                <h2>{$page.title}</h2>
+                <p>{if $page.seo_description}{$page.seo_description}{else}{$siteDesc}{/if}</p>
+                {notempty name="aboutSkills"}
+                <div class="skill">
+                    {volist name="aboutSkills" id="skill"}
+                    <span class="chip">{$skill}</span>
+                    {/volist}
+                </div>
+                {/notempty}
+            </div>
+        </section>
+
+        <article class="card">
+            <div class="prose">{$page.content|md|raw}</div>
+        </article>
+
+        <section class="card" style="padding:20px 24px">
+            <h3 style="font-size:15px;font-weight:600;margin-bottom:14px">找我</h3>
+            <div class="grid-2" style="gap:12px">
+                <div class="card panel" style="box-shadow:none;background:var(--surface-2)">
+                    <div class="flex gap-10">
+                        <svg class="icon" style="color:var(--brand)"><use href="/static/icons.svg#i-mail"/></svg>
+                        <div class="grow">
+                            <div class="small bold">邮箱</div>
+                            <div class="tiny faint mt-8">{$siteMail}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card panel" style="box-shadow:none;background:var(--surface-2)">
+                    <div class="flex gap-10">
+                        <svg class="icon" style="color:var(--brand)"><use href="/static/icons.svg#i-github"/></svg>
+                        <div class="grow">
+                            <div class="small bold">GitHub</div>
+                            <div class="tiny faint mt-8">{$siteGithub}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    {include file="layout/aside" /}
+</div>
+
+{include file="layout/footer" /}

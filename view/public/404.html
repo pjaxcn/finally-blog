@@ -1,0 +1,40 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        <section class="card" style="padding:48px 28px;text-align:center">
+            <div style="font-size:52px;font-weight:700;letter-spacing:-.03em;color:var(--brand);line-height:1">404</div>
+            <h1 style="font-size:18px;font-weight:600;margin-top:14px">这个页面不见了</h1>
+            <p class="muted small mt-8" style="line-height:1.9">
+                可能链接已经失效，或者内容被移走了。
+            </p>
+            <div class="flex gap-8 mt-20" style="justify-content:center">
+                <a class="btn btn-primary" href="/">回到首页</a>
+                <a class="btn btn-ghost" href="/archives.html">看看归档</a>
+            </div>
+        </section>
+
+        {notempty name="topicList"}
+        <div class="card panel">
+            <div class="panel__title">也许你想看</div>
+            {volist name="topicList" id="t"}
+            <a class="topic-row" href="/t/{$t.slug}"><span>{$t.name}</span><em>{$t.content_count}</em></a>
+            {/volist}
+        </div>
+        {/notempty}
+    </main>
+
+    <aside class="side side--right">
+        <div class="card panel">
+            <div class="panel__title">全部分类</div>
+            {volist name="navCategories" id="cat"}
+            <a class="topic-row" href="/{$cat.slug}"><span>{$cat.name}</span><em>{$cat.count}</em></a>
+            {/volist}
+        </div>
+    </aside>
+</div>
+
+{include file="layout/footer" /}

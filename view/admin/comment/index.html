@@ -1,0 +1,117 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>评论管理</h2>
+        <p>通过后展示在前台，删除会同步更新内容评论数</p>
+    </div>
+</div>
+
+<section class="panel-card">
+    <div class="filterbar">
+        <div class="pill-tabs">
+            <a class="pill-tab {if $status == 'pending'}active{/if}" href="/admin/comments?status=pending">待审核<span class="count">{$counts.pending}</span></a>
+            <a class="pill-tab {if $status == 'approved'}active{/if}" href="/admin/comments?status=approved">已通过<span class="count">{$counts.approved}</span></a>
+            <a class="pill-tab {if $status == 'spam'}active{/if}" href="/admin/comments?status=spam">垃圾<span class="count">{$counts.spam}</span></a>
+            <a class="pill-tab {if $status == 'trash'}active{/if}" href="/admin/comments?status=trash">回收站<span class="count">{$counts.trash}</span></a>
+        </div>
+        <span class="grow"></span>
+        <form class="flex gap-8" method="get" action="/admin/comments">
+            <input type="hidden" name="status" value="{$status}">
+            <label class="input-icon">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-search"/></svg>
+                <input class="input" name="keyword" value="{$keyword}" placeholder="搜索评论或昵称">
+            </label>
+            <button class="btn btn-sm btn-ghost" type="submit">搜索</button>
+        </form>
+    </div>
+
+    <form id="comment-batch-form" method="post" action="/admin/comments/batch-delete">
+        {:csrf_field()}
+        <input type="hidden" name="back" value="{$backUrl}">
+    </form>
+
+    <div class="bulkbar">
+        <label class="checkbox-line">
+            <input type="checkbox" id="comment-check-all"> 全选
+        </label>
+        <span class="tiny faint" id="comment-check-count">已选 0 条</span>
+        <span class="grow"></span>
+        <button class="btn btn-sm btn-ghost btn-danger" type="submit" form="comment-batch-form"
+                data-confirm="确定删除所选评论吗？删除后无法恢复。">批量删除</button>
+    </div>
+
+    <div style="padding:6px 18px">
+        {volist name="items" id="row"}
+        <div style="padding:16px 0;{if $key > 1}border-top:1px solid var(--line){/if}">
+            <div class="flex gap-10">
+                <input type="checkbox" class="comment-check" name="ids[]" value="{$row.id}"
+                       form="comment-batch-form" aria-label="选择评论" style="margin-top:7px;flex:none">
+                <div class="avatar" style="width:34px;height:34px;font-size:12px">{$row.nickname|mb_substr=0,1}</div>
+                <div class="grow">
+                    <div class="flex gap-8" style="flex-wrap:wrap">
+                        <b class="small">{$row.nickname}</b>
+                        <span class="tiny faint">{$row.email} · {$row.create_time|time_ago} · IP {$row.ip}</span>
+                        {if $row.status == 'pending'}<span class="tag tag-warn">待审</span>
+                        {elseif $row.status == 'approved'}<span class="tag tag-ok">已通过</span>
+                        {elseif $row.status == 'spam'}<span class="tag tag-danger">垃圾</span>
+                        {else}<span class="tag tag-grey">回收站</span>{/if}
+                    </div>
+                    <div class="small mt-8" style="color:var(--text-2);line-height:1.8">{$row.content}</div>
+                    <div class="tiny faint mt-8">
+                        来自：<a href="/{$row.content_id}.html" target="_blank">{$row.content_title}</a>
+                        {if $row.parent_id} · 回复 #{$row.parent_id}{/if}
+                    </div>
+                    <div class="flex gap-6 mt-12" style="flex-wrap:wrap">
+                        {if $row.status != 'approved'}
+                        <form method="post" action="/admin/comments/status">
+                            {:csrf_field()}
+                            <input type="hidden" name="id" value="{$row.id}">
+                            <input type="hidden" name="status" value="approved">
+                            <button class="btn btn-sm btn-primary" type="submit">通过</button>
+                        </form>
+                        {/if}
+                        {if $row.status != 'spam'}
+                        <form method="post" action="/admin/comments/status">
+                            {:csrf_field()}
+                            <input type="hidden" name="id" value="{$row.id}">
+                            <input type="hidden" name="status" value="spam">
+                            <button class="btn btn-sm btn-ghost" type="submit">标记垃圾</button>
+                        </form>
+                        {/if}
+                        <form method="post" action="/admin/comments/status">
+                            {:csrf_field()}
+                            <input type="hidden" name="id" value="{$row.id}">
+                            <input type="hidden" name="status" value="trash">
+                            <button class="btn btn-sm btn-ghost" type="submit">移入回收站</button>
+                        </form>
+                        <form method="post" action="/admin/comments/delete">
+                            {:csrf_field()}
+                            <input type="hidden" name="id" value="{$row.id}">
+                            <button class="btn btn-sm btn-ghost btn-danger" type="submit" data-confirm="删除后无法恢复，确定吗？">删除</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {/volist}
+        {empty name="items"}
+        <div class="empty" style="padding:36px 0">没有评论</div>
+        {/empty}
+    </div>
+
+    {if $pager.last > 1}
+    <div class="between" style="padding:14px 18px;border-top:1px solid var(--line)">
+        <span class="small faint">共 {$pager.total} 条</span>
+        <nav class="pager" style="padding:0">
+            {if $pager.hasPrev}<a href="?page={$pager.current-1}{if $pager.base}&{$pager.base}{/if}">上一页</a>{/if}
+            {volist name="pager.pages" id="p"}
+            <a class="{if $p == $pager.current}active{/if}" href="?page={$p}{if $pager.base}&{$pager.base}{/if}">{$p}</a>
+            {/volist}
+            {if $pager.hasNext}<a href="?page={$pager.current+1}{if $pager.base}&{$pager.base}{/if}">下一页</a>{/if}
+        </nav>
+    </div>
+    {/if}
+</section>
+
+{include file="admin/layout/footer" /}

@@ -1,0 +1,90 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>话题管理</h2>
+        <p>正文中的 #话题 会自动关联，同名话题自动合并</p>
+    </div>
+    <form class="flex gap-8" method="get" action="/admin/topics">
+        <label class="input-icon">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-search"/></svg>
+            <input class="input" name="keyword" value="{$keyword}" placeholder="搜索话题">
+        </label>
+        <button class="btn btn-sm btn-ghost" type="submit">搜索</button>
+    </form>
+</div>
+
+<div class="grid-2">
+    <section class="panel-card">
+        <div class="panel-card__head">
+            <h3>全部话题</h3>
+            <span class="small faint">共 {:count($rows)} 个</span>
+        </div>
+        <div class="panel-card__body" style="padding:10px">
+            {volist name="rows" id="row"}
+            <div class="tree-row">
+                <span class="grow"># {$row.name} <span class="tiny faint">/t/{$row.slug}</span></span>
+                <span class="count">{$row.content_count}</span>
+                <form method="post" action="/admin/topics/save" class="flex gap-4">
+                    {:csrf_field()}
+                    <input type="hidden" name="id" value="{$row.id}">
+                    <input class="input" name="name" value="{$row.name}" style="height:28px;width:110px;font-size:12px">
+                    <button class="link-btn" type="submit">改名</button>
+                </form>
+                <form method="post" action="/admin/topics/delete" style="display:inline">
+                    {:csrf_field()}
+                    <input type="hidden" name="id" value="{$row.id}">
+                    <button class="link-btn is-danger" type="submit" data-confirm="删除后该话题的关联会一并移除，确定吗？">删除</button>
+                </form>
+            </div>
+            {/volist}
+            {empty name="rows"}
+            <div class="empty" style="padding:24px 0">还没有话题</div>
+            {/empty}
+        </div>
+    </section>
+
+    <div class="col gap-14" style="gap:14px">
+        <section class="panel-card">
+            <div class="panel-card__head"><h3>新建话题</h3></div>
+            <div class="panel-card__body">
+                <form method="post" action="/admin/topics/save">
+                    {:csrf_field()}
+                    <div class="form-group">
+                        <label>话题名称（不需要输入 #）</label>
+                        <input class="input input-block" name="name" maxlength="20" placeholder="例如：独立开发" required>
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit">创建</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel-card">
+            <div class="panel-card__head"><h3>合并话题</h3></div>
+            <div class="panel-card__body">
+                <form method="post" action="/admin/topics/merge">
+                    {:csrf_field()}
+                    <div class="form-group">
+                        <label>被合并（将删除）</label>
+                        <select class="select input-block" name="from" required>
+                            {volist name="rows" id="row"}
+                            <option value="{$row.id}"># {$row.name}（{$row.content_count}）</option>
+                            {/volist}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>合并到</label>
+                        <select class="select input-block" name="to" required>
+                            {volist name="rows" id="row"}
+                            <option value="{$row.id}"># {$row.name}（{$row.content_count}）</option>
+                            {/volist}
+                        </select>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" type="submit" data-confirm="合并后原话题会被删除，确定吗？">合并</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+{include file="admin/layout/footer" /}

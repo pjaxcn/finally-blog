@@ -1,0 +1,75 @@
+<article class="card note-card">
+    <div class="note-head">
+        <div class="avatar">{$item.initial}</div>
+        <div class="grow">
+            <div class="note-head__name">
+                {$item.author_nick}
+                {if $item.type == 'post'}
+                <span class="tag tag-grey" style="margin-left:6px">文章</span>
+                {else}
+                <span class="tag" style="margin-left:6px">笔记</span>
+                {/if}
+                {if $item.is_top}<span class="tag" style="margin-left:6px">置顶</span>{/if}
+            </div>
+            <div class="note-head__sub">{$item.published_at|time_ago}{if $item.category_name} · {$item.category_name}{/if}</div>
+        </div>
+        {if $item.can_edit || $item.can_delete}
+        <div class="card-more" data-card-more>
+            <button class="note-more" type="button" aria-label="更多操作" aria-expanded="false">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-more"/></svg>
+            </button>
+            <div class="card-more__menu" hidden>
+                {if $item.can_edit}
+                {if $item.type == 'post'}
+                    <a class="card-more__item" href="/admin/contents/{$item.id}/edit">编辑</a>
+                {else}
+                    <button class="card-more__item" type="button" data-edit-note="{$item.id}">编辑</button>
+                {/if}
+                {/if}
+                {if $item.can_delete}
+                <button class="card-more__item is-danger" type="button" data-delete-content="{$item.id}">删除</button>
+                {/if}
+            </div>
+        </div>
+        {/if}
+    </div>
+
+    {if $item.type == 'post'}
+    <div class="article-card mt-12">
+        <div class="grow">
+            <a class="article-card__title" href="{:content_url($item)}">{$item.display_title}</a>
+            {if $item.excerpt}<p class="article-card__desc">{$item.excerpt}</p>{/if}
+        </div>
+        {if $item.cover}<a href="{:content_url($item)}" class="article-card__cover" style="background:url('{$item.cover}') center/cover no-repeat"></a>{/if}
+    </div>
+    {else}
+    <div class="note-body">{$item.body_html|raw}</div>
+    {if $item.show_cover}
+    <div class="note-media cols-1"><img src="{$item.cover}" alt="{$item.display_title}"></div>
+    {/if}
+    {/if}
+
+    {if $item.type == 'post'}
+    {notempty name="item.topics"}
+    <div class="flex gap-6 mt-12" style="flex-wrap:wrap">
+        {volist name="item.topics" id="t"}
+        <a class="chip" href="/t/{$t.slug}">{$t.name}</a>
+        {/volist}
+    </div>
+    {/notempty}
+    {/if}
+
+    <div class="note-foot">
+        <div class="note-stats">
+            <a class="note-stat" href="{:content_url($item)}"><svg class="icon icon-sm"><use href="/static/icons.svg#i-eye"/></svg>{$item.views}</a>
+            <a class="note-stat" href="{:content_url($item)}#comments"><svg class="icon icon-sm"><use href="/static/icons.svg#i-comment"/></svg>{$item.comments}</a>
+            <button class="note-stat {if $item.liked}is-active{/if}" type="button" data-action="like" data-id="{$item.id}" title="点赞">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-heart"/></svg><span data-count>{$item.likes}</span>
+            </button>
+        </div>
+        <a class="read-more small" href="{:content_url($item)}">
+            {if $item.type == 'post'}阅读原文{else}查看详情{/if}
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-chevron"/></svg>
+        </a>
+    </div>
+</article>

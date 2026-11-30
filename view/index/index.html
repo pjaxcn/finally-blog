@@ -1,0 +1,148 @@
+{include file="layout/header" /}
+
+<div class="layout">
+    {include file="layout/sidebar" /}
+
+    <main class="main-col">
+        <div class="prose-cap" aria-hidden="true"></div>
+        {if $canPostNote}
+        <section class="card editor-box">
+            <textarea class="editor-box__input" placeholder="今天想记下点什么？支持 #话题"></textarea>
+            <div class="editor-bar">
+                <div class="editor-tools">
+                    <button class="tool" type="button" title="插入表情" data-editor-emoji>
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.3 14.3a4.6 4.6 0 0 0 7.4 0"/><circle cx="9.2" cy="10" r=".9"/><circle cx="14.8" cy="10" r=".9"/></svg>
+                    </button>
+                    <button class="tool" type="button" title="插入话题" data-editor-topic><svg class="icon icon-sm"><use href="/static/icons.svg#i-tag"/></svg></button>
+                    <button class="tool" type="button" title="插入图片" data-editor-image><svg class="icon icon-sm"><use href="/static/icons.svg#i-image"/></svg></button>
+                    <button class="tool" type="button" title="插入链接" data-editor-link><svg class="icon icon-sm"><use href="/static/icons.svg#i-link"/></svg></button>
+                    <span class="tiny faint" style="margin-left:8px">Markdown 可用</span>
+                </div>
+                <div class="flex gap-12" style="align-items:center">
+                    <label class="mini-switch editor-box__allow" title="允许评论">
+                        <input type="checkbox" name="allow_comment" checked>
+                        <span class="mini-switch__track"></span>
+                        <span class="mini-switch__text">允许评论</span>
+                    </label>
+                    <button class="btn btn-sm btn-primary" type="button" data-action="publish-note">发布</button>
+                </div>
+            </div>
+        </section>
+        {elseif !$currentUser}
+        <section class="card panel" style="padding:14px 18px">
+            <div class="between">
+                <span class="small muted">登录后可以评论、收藏和投稿</span>
+                <button class="btn btn-sm btn-primary" type="button" data-auth-open="login">登录 / 注册</button>
+            </div>
+        </section>
+        {/if}
+
+        <div class="tabbar">
+            <a class="tab {if $type == 'all'}active{/if}" href="/">全部</a>
+            <a class="tab {if $type == 'note'}active{/if}" href="/?type=note">笔记<span class="count">{$statNotes}</span></a>
+            <a class="tab {if $type == 'post'}active{/if}" href="/?type=post">文章<span class="count">{$statPosts}</span></a>
+        </div>
+
+        {notempty name="items"}
+        {volist name="items" id="item"}
+        <article class="card note-card">
+            <div class="note-head">
+                <div class="avatar">{$item.author_nick|default='饺'|mb_substr=0,1}</div>
+                <div class="grow">
+                    <div class="note-head__name">
+                        {$item.author_nick|default='饺子'}
+                        {if $item.type == 'post'}
+                        <span class="tag tag-grey" style="margin-left:6px">文章</span>
+                        {else}
+                        <span class="tag" style="margin-left:6px">笔记</span>
+                        {/if}
+                        {if $item.is_top}<span class="tag" style="margin-left:6px">置顶</span>{/if}
+                    </div>
+                    <div class="note-head__sub">{$item.published_at|time_ago}{if $item.category_name} · {$item.category_name}{/if}</div>
+                </div>
+                {if $item.can_edit || $item.can_delete}
+                <div class="card-more" data-card-more>
+                    <button class="note-more" type="button" aria-label="更多操作" aria-expanded="false">
+                        <svg class="icon icon-sm"><use href="/static/icons.svg#i-more"/></svg>
+                    </button>
+                    <div class="card-more__menu" hidden>
+                        {if $item.can_edit}
+                        {if $item.type == 'post'}
+                            <a class="card-more__item" href="/admin/contents/{$item.id}/edit">编辑</a>
+                        {else}
+                            <button class="card-more__item" type="button" data-edit-note="{$item.id}">编辑</button>
+                        {/if}
+                        {/if}
+                        {if $item.can_delete}
+                        <button class="card-more__item is-danger" type="button" data-delete-content="{$item.id}">删除</button>
+                        {/if}
+                    </div>
+                </div>
+                {/if}
+            </div>
+
+            {if $item.type == 'post'}
+            <div class="article-card mt-12">
+                <div class="grow">
+                    <a class="article-card__title" href="{:content_url($item)}">{$item.display_title}</a>
+                    {if $item.excerpt}<p class="article-card__desc">{$item.excerpt}</p>{/if}
+                </div>
+                {if $item.cover}<a href="{:content_url($item)}" class="article-card__cover" style="background:url('{$item.cover}') center/cover no-repeat"></a>{/if}
+            </div>
+            {else}
+            <div class="note-body">{$item.body_html|raw}</div>
+            {if $item.show_cover}
+            <div class="note-media cols-1">
+                <img src="{$item.cover}" alt="{$item.display_title}">
+            </div>
+            {/if}
+            {/if}
+
+            {if $item.type == 'post'}
+            {notempty name="item.topics"}
+            <div class="flex gap-6 mt-12" style="flex-wrap:wrap">
+                {volist name="item.topics" id="t"}
+                <a class="chip" href="/t/{$t.slug}">{$t.name}</a>
+                {/volist}
+            </div>
+            {/notempty}
+            {/if}
+
+            <div class="note-foot">
+                <div class="note-stats">
+                    {if $uiShowViews}<a class="note-stat" href="{:content_url($item)}"><svg class="icon icon-sm"><use href="/static/icons.svg#i-eye"/></svg>{$item.views}</a>{/if}
+                    <a class="note-stat" href="{:content_url($item)}#comments"><svg class="icon icon-sm"><use href="/static/icons.svg#i-comment"/></svg>{$item.comments}</a>
+                    <button class="note-stat {if $item.liked}is-active{/if}" type="button" data-action="like" data-id="{$item.id}" title="点赞">
+                        <svg class="icon icon-sm"><use href="/static/icons.svg#i-heart"/></svg><span data-count>{$item.likes}</span>
+                    </button>
+                </div>
+                {if $item.type == 'post'}
+                <a class="read-more small" href="{:content_url($item)}">阅读原文<svg class="icon icon-sm"><use href="/static/icons.svg#i-chevron"/></svg></a>
+                {else}
+                <a class="read-more small" href="{:content_url($item)}">{$item.published_at|time_ago}</a>
+                {/if}
+            </div>
+        </article>
+        {/volist}
+        {else/}
+        <div class="card empty">
+            <svg class="icon"><use href="/static/icons.svg#i-doc"/></svg>
+            还没有内容，登录后写下第一条笔记吧
+        </div>
+        {/notempty}
+
+        {if $pager && $pager.last > 1}
+        <nav class="pager">
+            {if $pager.hasPrev}<a href="?page={$pager.current-1}{if $pager.base}&{$pager.base}{/if}">上一页</a>{/if}
+            {volist name="pager.pages" id="p"}
+            <a class="{if $p == $pager.current}active{/if}" href="?page={$p}{if $pager.base}&{$pager.base}{/if}">{$p}</a>
+            {/volist}
+            {if $pager.hasNext}<a href="?page={$pager.current+1}{if $pager.base}&{$pager.base}{/if}">下一页</a>{/if}
+        </nav>
+        {/if}
+    </main>
+
+    {include file="layout/aside" /}
+</div>
+
+{include file="layout/footer" /}

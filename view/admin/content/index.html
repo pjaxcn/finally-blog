@@ -1,0 +1,173 @@
+{include file="admin/layout/header" /}
+
+<div class="page-head">
+    <div>
+        <h2>内容管理</h2>
+        <p>文章在此管理；笔记仅可前台编辑，后台支持状态切换、置顶与回收站</p>
+    </div>
+    <div class="flex gap-8">
+        {if $status == 'trash' && $counts.trash > 0}
+        <form method="post" action="/admin/contents/clear-trash">
+            {:csrf_field()}
+            <button class="btn btn-ghost btn-sm" type="submit"
+                data-confirm="将彻底删除回收站里的全部内容（连同评论、点赞、收藏），删除后无法恢复，确定吗？">清空回收站</button>
+        </form>
+        {/if}
+        {if $canCreate}
+        <a class="btn btn-primary btn-sm" href="/admin/contents/create">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-plus"/></svg>写文章
+        </a>
+        {/if}
+    </div>
+</div>
+
+<section class="panel-card">
+    <div class="filterbar">
+        <div class="pill-tabs">
+            <a class="pill-tab {if $status == '' && $type == ''}active{/if}" href="/admin/contents">全部<span class="count">{$counts.all}</span></a>
+            {if $canNotes}
+            <a class="pill-tab {if $type == 'note'}active{/if}" href="/admin/contents?type=note">笔记<span class="count">{$counts.note}</span></a>
+            {/if}
+            <a class="pill-tab {if $type == 'post'}active{/if}" href="/admin/contents?type=post">文章<span class="count">{$counts.post}</span></a>
+            <a class="pill-tab {if $status == 'draft'}active{/if}" href="/admin/contents?status=draft">草稿<span class="count">{$counts.draft}</span></a>
+            <a class="pill-tab {if $status == 'pending'}active{/if}" href="/admin/contents?status=pending">待审<span class="count">{$counts.pending}</span></a>
+            <a class="pill-tab {if $status == 'trash'}active{/if}" href="/admin/contents?status=trash">回收站<span class="count">{$counts.trash}</span></a>
+        </div>
+        <span class="grow"></span>
+        <form class="flex gap-8" method="get" action="/admin/contents">
+            {if $type}<input type="hidden" name="type" value="{$type}">{/if}
+            {if $status}<input type="hidden" name="status" value="{$status}">{/if}
+            <label class="input-icon">
+                <svg class="icon icon-sm"><use href="/static/icons.svg#i-search"/></svg>
+                <input class="input" name="keyword" value="{$keyword}" placeholder="搜索标题或正文">
+            </label>
+            <button class="btn btn-sm btn-ghost" type="submit">搜索</button>
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>标题</th>
+                    <th style="width:70px">类型</th>
+                    <th style="width:88px">分类</th>
+                    <th style="width:170px">话题</th>
+                    <th style="width:104px">状态</th>
+                    <th style="width:96px">数据</th>
+                    <th style="width:96px">更新时间</th>
+                    <th style="width:150px">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {volist name="items" id="row"}
+                <tr>
+                    <td>
+                        <a class="cell-title" href="/admin/contents/{$row.id}/edit">
+                            {if $row.is_top}<span class="tag" style="margin-right:4px">顶</span>{/if}
+                            {$row.display_title}
+                        </a>
+                        <div class="cell-sub">{$row.author_name} · {$row.word_count} 字</div>
+                    </td>
+                    <td>{if $row.type == 'post'}<span class="tag tag-grey">文章</span>{else}<span class="tag">笔记</span>{/if}</td>
+                    <td>
+                        {if $row.type != 'post'}
+                        <span class="faint">—</span>
+                        {elseif $row.can_edit}
+                        <form method="post" action="/admin/contents/category">
+                            {:csrf_field()}
+                            <input type="hidden" name="id" value="{$row.id}">
+                            <select class="select" name="category_id" data-auto-submit
+                                    style="height:28px;font-size:12px;width:112px" title="直接切换分类">
+                                <option value="0" {if !$row.category_id}selected{/if}>未分类</option>
+                                {volist name="catOptions" id="cat"}
+                                <option value="{$cat.id}" {if $row.category_id == $cat.id}selected{/if}>{$cat.name}</option>
+                                {/volist}
+                            </select>
+                        </form>
+                        {else}
+                        <span class="small">{$row.category_name}</span>
+                        {/if}
+                    </td>
+                    <td>
+                        {notempty name="row.topics"}
+                        {volist name="row.topics" id="t"}
+                        <span class="tag" style="margin:1px 2px 1px 0">{$t.name}</span>
+                        {/volist}
+                        {/notempty}
+                    </td>
+                    <td>
+                        {if $row.can_status}
+                        <form method="post" action="/admin/contents/status">
+                            {:csrf_field()}
+                            <input type="hidden" name="id" value="{$row.id}">
+                            <select class="select" name="status" data-auto-submit style="height:28px;font-size:12px;width:92px">
+                                <option value="publish" {if $row.status == 'publish'}selected{/if}>已发布</option>
+                                <option value="draft" {if $row.status == 'draft'}selected{/if}>草稿</option>
+                                <option value="pending" {if $row.status == 'pending'}selected{/if}>待审</option>
+                                <option value="trash" {if $row.status == 'trash'}selected{/if}>回收站</option>
+                            </select>
+                        </form>
+                        {else}
+                        <span class="small faint">
+                            {if $row.status == 'publish'}已发布{elseif $row.status == 'draft'}草稿{elseif $row.status == 'pending'}待审{else}回收站{/if}
+                        </span>
+                        {/if}
+                    </td>
+                    <td class="small faint">{$row.views} / {$row.comments}</td>
+                    <td class="small faint">{$row.update_time|date='m-d H:i'}</td>
+                    <td>
+                        <div class="row-actions">
+                            {if $row.type == 'post'}
+                                {if $row.can_edit}
+                                <a class="link-btn" href="/admin/contents/{$row.id}/edit">编辑</a>
+                                {/if}
+                            {else}
+                                {if $row.can_edit}
+                                <span class="link-btn" style="opacity:.45;cursor:not-allowed" title="笔记只能在前台编辑">前台编辑</span>
+                                {/if}
+                            {/if}
+                            <a class="link-btn" href="{:content_url($row)}" target="_blank">预览</a>
+                            {if $row.can_status}
+                            <form method="post" action="/admin/contents/top" style="display:inline">
+                                {:csrf_field()}
+                                <input type="hidden" name="id" value="{$row.id}">
+                                <button class="link-btn" type="submit">{if $row.is_top}取消置顶{else}置顶{/if}</button>
+                            </form>
+                            {/if}
+                            {if $row.can_delete}
+                            <form method="post" action="/admin/contents/delete" style="display:inline">
+                                {:csrf_field()}
+                                <input type="hidden" name="id" value="{$row.id}">
+                                <button class="link-btn is-danger" type="submit"
+                                    data-confirm="{if $row.status == 'trash'}彻底删除后无法恢复，确定吗？{else}移入回收站？{/if}">
+                                    {if $row.status == 'trash'}删除{else}移除{/if}
+                                </button>
+                            </form>
+                            {/if}
+                        </div>
+                    </td>
+                </tr>
+                {/volist}
+                {empty name="items"}
+                <tr><td colspan="8" class="small faint" style="text-align:center;padding:32px">没有符合条件的内容</td></tr>
+                {/empty}
+            </tbody>
+        </table>
+    </div>
+
+    {if $pager.last > 1}
+    <div class="between" style="padding:14px 18px">
+        <span class="small faint">共 {$pager.total} 条 · 第 {$pager.current}/{$pager.last} 页</span>
+        <nav class="pager" style="padding:0">
+            {if $pager.hasPrev}<a href="?page={$pager.current-1}{if $pager.base}&{$pager.base}{/if}">上一页</a>{/if}
+            {volist name="pager.pages" id="p"}
+            <a class="{if $p == $pager.current}active{/if}" href="?page={$p}{if $pager.base}&{$pager.base}{/if}">{$p}</a>
+            {/volist}
+            {if $pager.hasNext}<a href="?page={$pager.current+1}{if $pager.base}&{$pager.base}{/if}">下一页</a>{/if}
+        </nav>
+    </div>
+    {/if}
+</section>
+
+{include file="admin/layout/footer" /}

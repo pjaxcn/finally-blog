@@ -1,0 +1,27 @@
+<aside class="side side--left">
+    <nav class="nav-card card{if $canSortNav} has-sort{/if}">
+        <a class="nav-item {if $navPath == '/'}active{/if}" href="/" data-nav="/">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-home"/></svg>首页
+        </a>
+        {volist name="navCategories" id="cat"}
+        <a class="nav-item {if $cat.active}active{/if}" href="/{$cat.slug}" data-nav="/{$cat.slug}"
+           data-sort-type="category" data-sort-id="{$cat.id}">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-{$cat.icon|default='doc'}"/></svg>{$cat.name}
+            {if $cat.count > 0}<span class="nav-count">{$cat.count}</span>{/if}
+            {if $canSortNav}<span class="nav-drag" draggable="true" title="拖动调整导航顺序">⠿</span>{/if}
+        </a>
+        {/volist}
+    </nav>
+
+    {notempty name="navPages"}
+    <nav class="nav-card card{if $canSortNav} has-sort{/if}">
+        {volist name="navPages" id="pg"}
+        <a class="nav-item {if $pg.active}active{/if}" href="/{$pg.slug}.html" data-nav="/{$pg.slug}"
+           data-sort-type="page" data-sort-id="{$pg.id}">
+            <svg class="icon icon-sm"><use href="/static/icons.svg#i-{$pg.icon|default='doc'}"/></svg>{$pg.title}
+            {if $canSortNav}<span class="nav-drag" draggable="true" title="拖动调整导航顺序">⠿</span>{/if}
+        </a>
+        {/volist}
+    </nav>
+    {/notempty}
+</aside>
