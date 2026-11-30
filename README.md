@@ -59,10 +59,15 @@
 
 ### 1. 下载安装包
 
-仓库 `dist/` 目录下：
+**方式一（推荐）：Releases**
+
+👉 https://github.com/pjaxcn/finally-blog/releases/latest
+
+**方式二：仓库内 `dist/` 目录**
 
 ```
 dist/finally-blog-install-1.0.0.tar.gz    约 746 KB
+SHA256: c0da0e53bffaba4de11a5478dd4b1001afb3fbb2f37dcc19af2c4e14cdb8c120
 ```
 
 ### 2. 解压到站点目录
@@ -168,6 +173,22 @@ docker compose build && docker compose up -d
 - 后台「站点设置 → 系统 → 程序更新」可检查远程清单
 - 升级**按小版本逐个进行**（清单中 `from` 字段决定链路），不会跨大版本跳转
 - 每个版本升级前会备份数据库与文件，失败可回滚
+
+### 发版流程
+
+1. 修改 `config/version.php` 里的 `version`（如 `1.0.0` → `1.0.1`）
+2. 重新打包 `dist/finally-blog-install-<version>.tar.gz`
+3. 提交并推送代码
+4. 执行发布脚本：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\release.ps1
+```
+
+脚本会自动：打标签 `v<version>` → 推送标签 → 创建 GitHub Release → 上传安装包。
+
+> Token 读取顺序：环境变量 `GITHUB_TOKEN` → `%USERPROFILE%\.config\github\finally-blog.token`。
+> Token 只在本机保存，**不会**提交到仓库。
 
 ### 更新记录
 

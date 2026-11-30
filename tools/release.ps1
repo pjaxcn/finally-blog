@@ -1,0 +1,115 @@
+# 发布脚本：把 dist/ 下的安装包发布成 GitHub Release
+#
+# 用法（在仓库根目录执行）：
+#   powershell -ExecutionPolicy Bypass -File tools\release.ps1
+#   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Notes "本次更新说明"
+#
+# 前置条件：
+#   1. 已修改 config/version.php 的 version（例如 1.0.0 -> 1.0.1）
+#   2. dist/ 下已放好 finally-blog-install-<version>.tar.gz
+#   3. 已 push 对应 tag（v<version>），或让脚本自动创建并推送
+#   4. Token 来源（二选一）：
+#        - 环境变量 GITHUB_TOKEN
+#        - 文件 %USERPROFILE%\.config\github\finally-blog.token
+#
+# 脚本不会把 token 写进仓库。
+
+param(
+    [string]$Notes = '',
+    [string]$Repo = 'pjaxcn/finally-blog',
+    [switch]$SkipTagPush
+)
+
+$ErrorActionPreference = 'Stop'
+
+$root = Split-Path -Parent $PSScriptRoot
+
+# ---------- 版本号 ----------
+$verFile = Join-Path $root 'config\version.php'
+$match = Select-String -Path $verFile -Pattern "'version'\s*=>\s*'([^']+)'" | Select-Object -First 1
+if (-not $match) { throw "读不到版本号：$verFile" }
+$ver = $match.Matches[0].Groups[1].Value
+$tag = "v$ver"
+
+Write-Host "版本：$ver   标签：$tag" -ForegroundColor Cyan
+
+# ---------- Token ----------
+$token = $env:GITHUB_TOKEN
+if (-not $token) {
+    $tokenFile = Join-Path $env:USERPROFILE '.config\github\finally-blog.token'
+    if (Test-Path $tokenFile) { $token = (Get-Content $tokenFile -Raw).Trim() }
+}
+if (-not $token) { throw '缺少 GitHub Token：设置环境变量 GITHUB_TOKEN，或放到 %USERPROFILE%\.config\github\finally-blog.token' }
+
+$headers = @{
+    Authorization = "Bearer $token"
+    'User-Agent'  = 'finally-blog-release'
+    Accept        = 'application/vnd.github+json'
+}
+
+# ---------- 安装包 ----------
+$pkg = Join-Path $root "dist\finally-blog-install-$ver.tar.gz"
+if (-not (Test-Path $pkg)) { throw "安装包不存在：$pkg（先打包）" }
+$pkgSize = (Get-Item $pkg).Length
+Write-Host ("安装包：" + [math]::Round($pkgSize / 1KB, 0) + " KB")
+
+# ---------- 打标签 ----------
+if (-not $SkipTagPush) {
+    $git = 'C:\Program Files\Git\cmd\git.exe'
+    if (-not (Test-Path $git)) { $git = 'git' }
+    $exists = & $git tag -l $tag
+    if (-not $exists) {
+        & $git tag -a $tag -m "Finally Blog $ver"
+        & $git push origin $tag
+        Write-Host "已创建并推送标签 $tag" -ForegroundColor Green
+    }
+    else {
+        Write-Host "标签 $tag 已存在，跳过"
+    }
+}
+
+# ---------- 创建 Release ----------
+$body = if ($Notes) { $Notes } else { "Finally Blog $ver" }
+$payload = @{
+    tag_name    = $tag
+    name        = "Finally Blog $ver"
+    body        = $body
+    draft       = $false
+    prerelease  = $false
+    make_latest = 'true'
+} | ConvertTo-Json -Depth 6
+
+$release = $null
+try {
+    $release = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$Repo/releases" `
+        -Headers $headers -Body ([Text.Encoding]::UTF8.GetBytes($payload)) `
+        -ContentType 'application/json; charset=utf-8' -TimeoutSec 60
+    Write-Host "Release 已创建（id=$($release.id)）" -ForegroundColor Green
+}
+catch {
+    Write-Host "创建失败，尝试复用已有 Release：$($_.Exception.Message)" -ForegroundColor Yellow
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/$tag" -Headers $headers -TimeoutSec 30
+}
+
+# ---------- 上传附件 ----------
+$assetName = "finally-blog-install-$ver.tar.gz"
+$already = $release.assets | Where-Object { $_.name -eq $assetName }
+
+if ($already) {
+    Write-Host "附件已存在，跳过上传（如需替换请先在网页删除）" -ForegroundColor Yellow
+}
+else {
+    $bytes = [IO.File]::ReadAllBytes($pkg)
+    $asset = Invoke-RestMethod -Method Post `
+        -Uri "https://uploads.github.com/repos/$Repo/releases/$($release.id)/assets?name=$assetName" `
+        -Headers $headers -ContentType 'application/gzip' -Body $bytes -TimeoutSec 600
+    Write-Host "附件已上传：$($asset.name)（$($asset.size) 字节）" -ForegroundColor Green
+}
+
+# ---------- 结果 ----------
+$final = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/$tag" -Headers $headers -TimeoutSec 30
+Write-Host ""
+Write-Host "Release 页面：$($final.html_url)"
+foreach ($a in $final.assets) {
+    Write-Host "下载地址：$($a.browser_download_url)"
+}
