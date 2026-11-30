@@ -6,5 +6,11 @@
 
 return [
     'name'    => 'finally-blog',
-    'version' => '1.0.1',
+    'version' => '1.0.2',
+
+    // 程序源码仓库（写死，后台不需要填）
+    'repo'    => 'https://github.com/pjaxcn/finally-blog',
+
+    // 发布页（检查到新版本时给用户的下载入口）
+    'releases' => 'https://github.com/pjaxcn/finally-blog/releases/latest',
 ];
