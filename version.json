@@ -1,19 +1,20 @@
 {
   "name": "finally-blog",
-  "version": "1.8.6",
+  "version": "1.8.7",
   "released_at": "2026-12-01",
   "repo": "https://github.com/pjaxcn/finally-blog",
   "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
-  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.6/finally-blog-install-1.8.6.tar.gz",
-  "sha256": "6f7e9a303b482cdfc17dd69375e18a8fd0a8f70776f2390ddcd627588b7d66e7",
-  "size": 825404,
+  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.7/finally-blog-install-1.8.7.tar.gz",
+  "sha256": "2b6d907694f42778f30a1eba0015b851bc77737d8506d1fb2f5c8c3603785e37",
+  "size": 826456,
   "min_version": "1.0.0",
   "migrations": [
-    "1.8.1.sql"
+    "1.8.1.sql",
+    "1.8.7.sql"
   ],
   "changelog": [
-    "修复数据库回滚按分号盲切导致数据丢失的问题（改用 mysql 命令行整份导入 + 引号感知切分）",
-    "每次升级自动备份数据库，并登记到后台「数据备份」列表，可直接下载",
-    "升级备份命名为 db-upgrade-<版本>-<时间>.sql，永久保留"
+    "工具下载支持前台可见与角色权限独立设置（游客 / 副站长 / 作者 / 注册用户）",
+    "前台列表与下载链接按权限过滤，无权访问返回 404",
+    "数据库增量脚本 1.8.7.sql：pjax_tool_files 增加 4 个可见性字段"
   ]
 }

@@ -279,6 +279,11 @@ class Index extends BaseController
             return $this->notFound();
         }
 
+        // 前台可见性 / 角色权限校验
+        if (!tool_file_visible($file)) {
+            return $this->notFound();
+        }
+
         if ((string)$file['link_url'] !== '') {
             if (!preg_match('~^https?://~i', (string)$file['link_url'])) {
                 return $this->notFound();
@@ -452,8 +457,23 @@ class Index extends BaseController
     {
         $perPage = max(1, min(50, (int)site('tool.per_page', '10')));
 
-        $paginator = Db::name('tool_files')
-            ->order('id desc')
+        $query = Db::name('tool_files');
+
+        // 超管看全部；其他人按「前台可见」+ 各自角色权限过滤
+        if (!user_is_super()) {
+            $map  = ['editor' => 'role_editor', 'author' => 'role_author', 'member' => 'role_member'];
+            $col  = $map[current_role_slug()] ?? '';
+
+            $query->where(function ($q) use ($col) {
+                $q->where('front_visible', 1);
+
+                if ($col !== '') {
+                    $q->whereOr($col, 1);
+                }
+            });
+        }
+
+        $paginator = $query->order('id desc')
             ->paginate(['list_rows' => $perPage, 'query' => $this->request->get()]);
 
         $tools = [];

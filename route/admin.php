@@ -82,6 +82,7 @@ Route::post('backups/restore', 'admin.Backup/restore');
     Route::post('tools/upload', 'admin.Tool/upload');
     Route::post('tools/update', 'admin.Tool/update');
     Route::post('tools/per-page', 'admin.Tool/perPage');
+Route::post('tools/visibility', 'admin.Tool/visibility');
     Route::post('tools/delete', 'admin.Tool/delete');
 
     Route::get('media$', 'admin.Media/index');

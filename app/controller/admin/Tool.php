@@ -178,6 +178,33 @@ class Tool extends Base
         return $this->ok('每页展示数量已保存', '/admin/tools');
     }
 
+    /** 前台可见性与角色权限（独立开关） */
+    public function visibility()
+    {
+        if (!$this->can('tool.manage')) {
+            return $this->deny();
+        }
+        if (!csrf_check()) {
+            return $this->back('页面已过期，请重试');
+        }
+
+        $id = (int)input('post.id', 0);
+        $row = Db::name('tool_files')->where('id', $id)->find();
+
+        if (!$row) {
+            return $this->back('文件不存在');
+        }
+
+        Db::name('tool_files')->where('id', $id)->update([
+            'front_visible' => (int)input('post.front_visible', 0) === 1 ? 1 : 0,
+            'role_editor'   => (int)input('post.role_editor', 0) === 1 ? 1 : 0,
+            'role_author'   => (int)input('post.role_author', 0) === 1 ? 1 : 0,
+            'role_member'   => (int)input('post.role_member', 0) === 1 ? 1 : 0,
+        ]);
+
+        return $this->ok('权限已保存', '/admin/tools');
+    }
+
     /** 编辑条目 */
     public function edit(int $id)
     {

@@ -27,6 +27,7 @@
                         <th>名称</th>
                         <th style="width:90px">大小</th>
                         <th style="width:80px">下载</th>
+                        <th style="width:220px">前台可见 / 权限</th>
                         <th style="width:150px">上传时间</th>
                         <th style="width:120px">操作</th>
                     </tr>
@@ -44,6 +45,17 @@
                         </td>
                         <td class="small faint">{$row.size_text}</td>
                         <td class="small faint">{$row.downloads}</td>
+                        <td>
+                            <form method="post" action="/admin/tools/visibility" style="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center">
+                                {:csrf_field()}
+                                <input type="hidden" name="id" value="{$row.id}">
+                                <label class="checkbox-line tiny"><input type="checkbox" name="front_visible" value="1" {if $row.front_visible}checked{/if}>游客</label>
+                                <label class="checkbox-line tiny"><input type="checkbox" name="role_editor" value="1" {if $row.role_editor}checked{/if}>副站长</label>
+                                <label class="checkbox-line tiny"><input type="checkbox" name="role_author" value="1" {if $row.role_author}checked{/if}>作者</label>
+                                <label class="checkbox-line tiny"><input type="checkbox" name="role_member" value="1" {if $row.role_member}checked{/if}>注册用户</label>
+                                <button class="link-btn" type="submit">保存</button>
+                            </form>
+                        </td>
                         <td class="small faint">{$row.create_time|date='Y-m-d H:i'}</td>
                         <td>
                             <div class="row-actions">
@@ -59,7 +71,7 @@
                     </tr>
                     {/volist}
                     {empty name="items"}
-                    <tr><td colspan="5" class="small faint" style="text-align:center;padding:28px">还没有上传任何工具或附件</td></tr>
+                    <tr><td colspan="6" class="small faint" style="text-align:center;padding:28px">还没有上传任何工具或附件</td></tr>
                     {/empty}
                 </tbody>
             </table>

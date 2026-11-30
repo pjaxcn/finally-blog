@@ -339,6 +339,40 @@ function user_is_super($user = null): bool
     return (int)Db::name('roles')->where('id', $user->role_id)->value('is_super') === 1;
 }
 
+/** 当前访问者的角色 slug（游客为空字符串） */
+function current_role_slug(): string
+{
+    $user = current_user();
+    if (!$user) {
+        return '';
+    }
+
+    $role = Db::name('roles')->where('id', (int)$user->role_id)->find();
+
+    return $role ? (string)$role['slug'] : '';
+}
+
+/** 工具 / 附件对当前访问者是否可见（超管永远可见） */
+function tool_file_visible(array $row): bool
+{
+    if (user_is_super()) {
+        return true;
+    }
+
+    if ((int)($row['front_visible'] ?? 1) === 1) {
+        return true;
+    }
+
+    $map  = ['editor' => 'role_editor', 'author' => 'role_author', 'member' => 'role_member'];
+    $slug = current_role_slug();
+
+    if ($slug === '' || !isset($map[$slug])) {
+        return false;
+    }
+
+    return (int)($row[$map[$slug]] ?? 0) === 1;
+}
+
 /**
  * 用用户数据行（数组）判断能否进后台
  * 规则与 User::canAccessAdmin() 一致：超管，或角色有任意权限点
