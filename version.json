@@ -1,14 +1,14 @@
 {
-  "name": "finally-blog",
-  "version": "1.0.1",
-  "released_at": "2026-12-01",
-  "repo": "https://github.com/pjaxcn/finally-blog",
-  "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
-  "changelog": [
-    "新增 version.json：随版本更新，后台更新检查直接读取",
-    "后台「程序更新」支持填仓库地址 + Token，比对 GitHub 上的版本号",
-    "检查结果区分「已是最新」与「发现新版本」，并给出 Releases 下载入口",
-    "发布脚本发版时自动同步 version.json 并提交推送",
-    "安装包精简：不再包含 dist/ 与 tools/"
-  ]
+    "name":  "finally-blog",
+    "version":  "1.0.1",
+    "released_at":  "2026-12-01",
+    "repo":  "https://github.com/pjaxcn/finally-blog",
+    "release_url":  "https://github.com/pjaxcn/finally-blog/releases/latest",
+    "changelog":  [
+                      "新增 version.json：随版本更新，后台更新检查直接读取",
+                      "后台「程序更新」支持填仓库地址 + Token，比对 GitHub 上的版本号",
+                      "检查结果区分「已是最新」与「发现新版本」，并给出 Releases 下载入口",
+                      "发布脚本发版时自动同步 version.json 并提交推送",
+                      "安装包精简：不再包含 dist/ 与 tools/"
+                  ]
 }
