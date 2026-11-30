@@ -5,8 +5,8 @@
     "repo":  "https://github.com/pjaxcn/finally-blog",
     "release_url":  "https://github.com/pjaxcn/finally-blog/releases/latest",
     "package":  "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.1/finally-blog-install-1.8.1.tar.gz",
-    "sha256":  "249e26cc385fea4c91d6a227bd15062c8ebe45ff967dba244113c1edc6d2d19c",
-    "size":  770291,
+    "sha256": "6020da6e0aabc1053b72c9d630ed1c07057007c7488ab37c016c023005da376c",
+    "size": 824673,
     "min_version":  "1.0.0",
     "migrations":  [
                        "1.8.1.sql"
