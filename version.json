@@ -1,18 +1,19 @@
 {
-    "name":  "finally-blog",
-    "version":  "1.8.1",
-    "released_at":  "2026-12-01",
-    "repo":  "https://github.com/pjaxcn/finally-blog",
-    "release_url":  "https://github.com/pjaxcn/finally-blog/releases/latest",
-    "package":  "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.1/finally-blog-install-1.8.1.tar.gz",
-    "sha256": "e85ee303927ea28e4e05cde6a49ba2261449c6f13d183b0b28f82f62ac7b46d8",
-    "size": 824660,
-    "min_version":  "1.0.0",
-    "migrations":  [
-                       "1.8.1.sql"
-                   ],
-    "changelog":  [
-                      "版本号更新到 1.8.0，用于验证「检查更新 → 下载 → 覆盖」流程",
-                      "其他功能与 1.0.2 一致"
-                  ]
+  "name": "finally-blog",
+  "version": "1.8.2",
+  "released_at": "2026-12-01",
+  "repo": "https://github.com/pjaxcn/finally-blog",
+  "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
+  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.2/finally-blog-install-1.8.2.tar.gz",
+  "sha256": "37c6f12e0e902fc639a0eae79be18a12a87b171f4338126c3a349edfcd6387ab",
+  "size": 824650,
+  "min_version": "1.0.0",
+  "migrations": [
+    "1.8.1.sql"
+  ],
+  "changelog": [
+    "升级确认改用站内弹窗，全面移除浏览器原生 alert / confirm",
+    "后台升级弹窗支持多行说明与「开始升级 / 再想想」按钮",
+    "修复升级器写入版本号时的误判（包内已是目标版本时不再报错）"
+  ]
 }
