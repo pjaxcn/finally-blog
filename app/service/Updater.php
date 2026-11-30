@@ -459,8 +459,17 @@ class Updater
 
         $new = preg_replace("/'version'\s*=>\s*'[^']*'/", "'version' => '" . $version . "'", $text, 1);
 
-        if ($new === null || $new === $text) {
+        if ($new === null) {
             throw new \RuntimeException('写入版本号失败');
+        }
+
+        // 包里已经是对应版本（新包自带新版本号），无需改写
+        if ($new === $text) {
+            if (preg_match("/'version'\s*=>\s*'([^']*)'/", $text, $m) && $m[1] === $version) {
+                return;
+            }
+
+            throw new \RuntimeException('写入版本号失败：config/version.php 格式不正确');
         }
 
         if (file_put_contents($file, $new) === false) {
