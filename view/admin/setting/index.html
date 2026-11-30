@@ -106,7 +106,7 @@
                     </div>
                     <div class="form-group mt-16" style="margin-bottom:0">
                         <label>社交 / 联系方式</label>
-                        <div class="grid-2" style="gap:10px">
+                        <div class="grid-2" style="gap:10px;grid-template-columns:1fr">
                             <input class="input input-block" name="settings[site.social_github]" value="{$flat.site_social_github}" placeholder="GitHub 主页">
                             <input class="input input-block" name="settings[site.social_mail]" value="{$flat.site_social_mail}" placeholder="联系邮箱">
                         </div>
@@ -413,15 +413,12 @@
             <section class="panel-card">
                 <div class="panel-card__head"><h3>存储与备份</h3></div>
                 <div class="panel-card__body">
-                    <div class="grid-2" style="gap:10px">
+                    <div class="grid-2" style="gap:10px;grid-template-columns:1fr">
                         <div class="form-group" style="margin-bottom:0">
                             <label>图片大小上限（MB）</label>
                             <input class="input input-block" type="number" name="settings[storage.max_size]" value="{$flat.storage_max_size}">
                         </div>
-                        <div class="form-group" style="margin-bottom:0">
-                            <label>备份保留天数</label>
-                            <input class="input input-block" type="number" name="settings[backup.keep_days]" value="{$flat.backup_keep_days}">
-                        </div>
+                        
                     </div>
                     <div class="form-hint" style="margin-top:10px;line-height:1.9">
                         服务器单文件上传上限：<b style="color:var(--text)">{$uploadLimitText}</b>

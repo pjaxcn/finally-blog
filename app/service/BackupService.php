@@ -413,19 +413,8 @@ class BackupService
     /** 清理超过保留天数的备份 */
     public static function cleanup(): int
     {
-        $days = max(1, (int)site('backup.keep_days', '30'));
-        $edge = date('Y-m-d H:i:s', strtotime('-' . $days . ' days'));
-
-        $expired = Db::name('backups')->where('create_time', '<', $edge)->select()->toArray();
-        foreach ($expired as $row) {
-            $abs = self::dir() . $row['filename'];
-            if (is_file($abs)) {
-                @unlink($abs);
-            }
-            Db::name('backups')->where('id', $row['id'])->delete();
-        }
-
-        return count($expired);
+        // 备份永久保留：不再按天数自动删除（保留方法名，兼容旧调用）
+        return 0;
     }
 
     private static function addDir(\ZipArchive $zip, string $dir, string $prefix): void

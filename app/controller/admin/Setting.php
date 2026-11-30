@@ -37,7 +37,6 @@ class Setting extends Base
             'sidebar' => ['sidebar.home', 'sidebar.category', 'sidebar.page', 'sidebar.content'],
             'nav' => ['nav.bottom_tabs'],
             'storage' => ['storage.max_size'],
-            'backup' => ['backup.keep_days'],
         ];
     }
 

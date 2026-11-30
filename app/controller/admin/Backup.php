@@ -30,7 +30,6 @@ class Backup extends Base
             'menu'      => 'backup',
             'pageTitle' => '数据备份',
             'rows'      => $rows,
-            'keepDays'  => (int)site('backup.keep_days', '30'),
             'dbName'    => (string)config('database.connections.mysql.database'),
             'uploadLimit'     => $limit['bytes'],
             'uploadLimitText' => $limit['text'],

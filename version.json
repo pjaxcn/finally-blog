@@ -1,19 +1,19 @@
 {
   "name": "finally-blog",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "released_at": "2026-12-01",
   "repo": "https://github.com/pjaxcn/finally-blog",
   "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
-  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.2/finally-blog-install-1.8.2.tar.gz",
-  "sha256": "f307554d3606db9b8b30943d710c7ffb82d1acbfedb8f8bb95ad4301ae49af7c",
-  "size": 824896,
+  "package": "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.3/finally-blog-install-1.8.3.tar.gz",
+  "sha256": "29885aabefc366721390a2e5252b4db4af3dbb122cdaf3a321e0536877c8faa0",
+  "size": 824795,
   "min_version": "1.0.0",
   "migrations": [
     "1.8.1.sql"
   ],
   "changelog": [
-    "升级确认改用站内弹窗，全面移除浏览器原生 alert / confirm",
-    "后台升级弹窗支持多行说明与「开始升级 / 再想想」按钮",
-    "修复升级器写入版本号时的误判（包内已是目标版本时不再报错）"
+    "备份改为永久保留：移除「备份保留天数」设置，不再按时长自动删除",
+    "备份页说明同步改为「永久保留」",
+    "升级确认使用站内弹窗，升级器写版本号带兜底模板"
   ]
 }
