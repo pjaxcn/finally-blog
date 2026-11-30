@@ -1,34 +1,32 @@
-﻿# 发布脚本：同步 version.json → 打标签 → 创建 GitHub Release → 上传安装包
+﻿# 发布脚本：同步 version.json → 提交推送 → 打标签 → 创建 Release → 上传安装包
 #
 # 用法（在仓库根目录执行）：
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -NotesFile notes.txt
 #
 # 前置条件：
-#   1. 已修改 config/version.php 的 version（例如 1.0.0 -> 1.0.1）
+#   1. 已修改 config/version.php 的 version
 #   2. dist/ 下已放好 finally-blog-install-<version>.tar.gz
-#   3. Token 来源（二选一）：
-#        - 环境变量 GITHUB_TOKEN
-#        - 文件 %USERPROFILE%\.config\github\finally-blog.token
+#   3. Token：环境变量 GITHUB_TOKEN，或 %USERPROFILE%\.config\github\finally-blog.token
 #
-# 脚本会：更新 version.json → 提交推送 → 打标签 → 建 Release → 上传附件
-# 不会把 token 写进仓库。
+# 会写入 version.json 的字段：version / released_at / repo / release_url /
+# package / sha256 / size / min_version / migrations / changelog
 
 param(
     [string]$Notes = '',
     [string]$NotesFile = '',
     [string]$Repo = 'pjaxcn/finally-blog',
+    [string]$MinVersion = '1.0.0',
     [switch]$SkipTagPush
 )
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls11
 $ErrorActionPreference = 'Stop'
 
-$root  = Split-Path -Parent $PSScriptRoot
-$git   = 'C:\Program Files\Git\cmd\git.exe'
+$root = Split-Path -Parent $PSScriptRoot
+$git  = 'C:\Program Files\Git\cmd\git.exe'
 if (-not (Test-Path $git)) { $git = 'git' }
 
-# 调用 git 并吞掉 stderr，避免 PowerShell 把进度信息当成异常
 function Invoke-Git {
     param([Parameter(ValueFromRemainingArguments = $true)][string[]]$GitArgs)
 
@@ -54,7 +52,27 @@ $tag = "v$ver"
 
 Write-Host "版本：$ver   标签：$tag" -ForegroundColor Cyan
 
-# ---------- 更新 version.json ----------
+# ---------- 安装包 ----------
+$pkg = Join-Path $root "dist\finally-blog-install-$ver.tar.gz"
+if (-not (Test-Path $pkg)) { throw "安装包不存在：$pkg（先打包）" }
+
+$pkgSize = (Get-Item $pkg).Length
+$sha256  = (Get-FileHash $pkg -Algorithm SHA256).Hash.ToLower()
+$pkgUrl  = "https://github.com/$Repo/releases/download/$tag/finally-blog-install-$ver.tar.gz"
+
+Write-Host ("安装包：" + [math]::Round($pkgSize / 1KB, 0) + " KB   sha256=" + $sha256.Substring(0, 12) + "…")
+
+# ---------- 迁移脚本 ----------
+$migrations = @()
+$migDir = Join-Path $root 'migrations'
+if (Test-Path $migDir) {
+    $migrations = Get-ChildItem $migDir -Filter *.sql | Select-Object -ExpandProperty Name | Sort-Object
+}
+if ($migrations.Count -gt 0) {
+    Write-Host ("迁移脚本：" + ($migrations -join ', '))
+}
+
+# ---------- 更新说明 ----------
 $versionJson = Join-Path $root 'version.json'
 $existing    = $null
 if (Test-Path $versionJson) {
@@ -80,29 +98,35 @@ else {
     $changelog = @()
 }
 
+# ---------- 写 version.json ----------
 $payload = [ordered]@{
     name        = 'finally-blog'
     version     = $ver
     released_at = (Get-Date -Format 'yyyy-MM-dd')
     repo        = "https://github.com/$Repo"
     release_url = "https://github.com/$Repo/releases/latest"
+    package     = $pkgUrl
+    sha256      = $sha256
+    size        = $pkgSize
+    min_version = $MinVersion
+    migrations  = @($migrations)
     changelog   = @($changelog)
 }
 
-$json = $payload | ConvertTo-Json -Depth 5
+$json = $payload | ConvertTo-Json -Depth 6
 [IO.File]::WriteAllText($versionJson, $json.Replace("`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
-Write-Host 'version.json 已更新' -ForegroundColor Green
+Write-Host 'version.json 已更新（含 package / sha256 / migrations）' -ForegroundColor Green
 
-# ---------- 提交并推送 ----------
-Invoke-Git add version.json | Out-Null
+# ---------- 提交推送 ----------
+Invoke-Git add -A | Out-Null
 
-$dirty = Invoke-Git status --porcelain version.json
+$dirty = Invoke-Git status --porcelain
 if ($dirty) {
-    try { Invoke-Git commit -q -m "chore: 发布 v$ver（同步 version.json）" | Out-Null }
+    try { Invoke-Git commit -q -m "release: v$ver" | Out-Null }
     catch { Write-Host "提交跳过：$($_.Exception.Message)" -ForegroundColor Yellow }
 }
 
-try { Invoke-Git push origin main | Out-Null; Write-Host 'version.json 已推送' -ForegroundColor Green }
+try { Invoke-Git push origin main | Out-Null; Write-Host '已推送 main' -ForegroundColor Green }
 catch { Write-Host "推送失败（稍后手动 push）：$($_.Exception.Message)" -ForegroundColor Yellow }
 
 # ---------- Token ----------
@@ -118,11 +142,6 @@ $headers = @{
     'User-Agent'  = 'finally-blog-release'
     Accept        = 'application/vnd.github+json'
 }
-
-# ---------- 安装包 ----------
-$pkg = Join-Path $root "dist\finally-blog-install-$ver.tar.gz"
-if (-not (Test-Path $pkg)) { throw "安装包不存在：$pkg（先打包）" }
-Write-Host ("安装包：" + [math]::Round((Get-Item $pkg).Length / 1KB, 0) + " KB")
 
 # ---------- 打标签 ----------
 if (-not $SkipTagPush) {
@@ -179,7 +198,4 @@ else {
 $final = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/$tag" -Headers $headers -TimeoutSec 30
 Write-Host ""
 Write-Host "Release 页面：$($final.html_url)"
-foreach ($a in $final.assets) {
-    Write-Host "下载地址：$($a.browser_download_url)"
-}
-Write-Host "后台「程序更新」点检查，即可看到 v$ver" -ForegroundColor Cyan
+Write-Host "后台「程序更新」点检查，即可看到 v$ver 并可一键升级" -ForegroundColor Cyan

@@ -186,6 +186,41 @@ docker compose build && docker compose up -d
 - 后台「站点设置 → 系统 → 程序更新」点「检查更新」即可：仓库地址写死在 `config/version.php` 的 `repo` 字段，**无需任何配置**（公开仓库直接读取 `version.json`）
 - 升级**按小版本逐个进行**，不会跨大版本跳转；更新完成后重新点一次「检查更新」，显示「已是最新版本」即表示更新成功
 
+### 一键升级（后台）
+
+后台「程序更新」检查到新版本时，会出现 **「立即升级到 vX.Y.Z」** 按钮，点一下自动完成：
+
+```
+下载安装包 → 校验 SHA256 → 备份数据库 → 备份代码 → 解压覆盖
+→ 执行 migrations/*.sql → 更新版本号 → 清缓存
+```
+
+- 失败自动回滚（代码从备份还原、数据库从 dump 还原）
+- 备份位置：`runtime/backup/upgrade-时间戳/`（`code.zip` + `database.sql`）
+- 覆盖时**永不改动**：`.env`、`install.lock`、`runtime/`、`public/storage/uploads|tools/`、`public/robots.txt`
+- 包里没有的旧文件**不会删除**
+
+**前提**：PHP 运行用户对站点目录有写权限，否则第一步预检就会拦下来并提示。
+
+### 数据库增量脚本
+
+升级时按版本号顺序执行 `migrations/*.sql`，执行记录写入 `pjax_migrations` 表（版本、文件名、md5、时间）。
+
+```sql
+-- migrations/1.8.1.sql
+ALTER TABLE `pjax_settings`
+  ADD COLUMN `remark` varchar(200) NOT NULL DEFAULT '' COMMENT '备注';
+```
+
+约定：
+
+| 规则 | 说明 |
+|---|---|
+| 文件名 = 目标版本号 | 如 `1.8.1.sql`，按 `version_compare` 排序执行 |
+| 只跑比当前版本新的 | 已记录在 `pjax_migrations` 的会跳过 |
+| 尽量幂等 | 重复执行报「Duplicate column / already exists」会被忽略 |
+| DDL 不能回滚 | 所以升级前一定会先整库备份，失败时用备份还原 |
+
 ### 发版流程
 
 1. 修改 `config/version.php` 里的 `version`（如 `1.0.0` → `1.0.1`）

@@ -1,0 +1,588 @@
+<?php
+
+namespace app\service;
+
+use PharData;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use think\facade\Cache;
+use think\facade\Db;
+use Throwable;
+use ZipArchive;
+
+/**
+ * 程序更新执行器（L2：一键升级）
+ *
+ * 流程：预检 → 下载 → 校验 → 备份数据库 → 备份代码 → 解压 → 覆盖
+ *      → 执行数据库增量脚本 → 更新版本号 → 清缓存
+ * 任一步失败：还原代码 + 还原数据库（若已开始改库）
+ */
+class Updater
+{
+    /** 这些路径永不覆盖 */
+    private const KEEP = [
+        '.env',
+        'install.lock',
+        'runtime',
+        'public/storage/uploads',
+        'public/storage/tools',
+        'public/robots.txt',
+    ];
+
+    /** MySQL 可忽略的“已经存在/不存在”类错误，视为已生效 */
+    private const IGNORABLE_SQL_ERRORS = [1050, 1060, 1061, 1091, 1826];
+
+    private string $root;
+    private string $workDir;
+    private array  $log = [];
+    private bool   $dbTouched = false;
+    private ?string $codeBackup = null;
+    private ?string $dbBackup   = null;
+
+    public function __construct()
+    {
+        $this->root    = rtrim(root_path(), '/\\') . DIRECTORY_SEPARATOR;
+        $this->workDir = $this->root . 'runtime' . DIRECTORY_SEPARATOR . 'update' . DIRECTORY_SEPARATOR . date('YmdHis');
+    }
+
+    /**
+     * 执行升级
+     *
+     * @param array  $meta 远程 version.json 内容（package / sha256 / size / migrations）
+     * @param string $currentVersion 当前版本
+     */
+    public function run(array $meta, string $currentVersion): array
+    {
+        $target = trim((string)($meta['version'] ?? ''));
+        $package = trim((string)($meta['package'] ?? ''));
+        $sha256  = strtolower(trim((string)($meta['sha256'] ?? '')));
+
+        try {
+            if ($target === '' || $package === '') {
+                throw new \RuntimeException('更新信息不完整（缺少 version 或 package）');
+            }
+
+            if (!version_compare($target, $currentVersion, '>')) {
+                throw new \RuntimeException('目标版本不高于当前版本，无需升级');
+            }
+
+            $this->preflight();
+            $this->step('预检通过（目录可写、扩展齐全、磁盘充足）');
+
+            $file = $this->download($package, $target);
+            $this->step('安装包已下载：' . number_format(filesize($file) / 1024, 0) . ' KB');
+
+            $this->verify($file, $sha256);
+            $this->step('SHA256 校验通过');
+
+            $this->backupDatabase();
+            $this->step('数据库已备份：' . basename((string)$this->dbBackup));
+
+            $this->backupCode();
+            $this->step('代码已备份：' . basename((string)$this->codeBackup));
+
+            $src = $this->extract($file);
+            $this->step('安装包已解压');
+
+            $this->copyTree($src);
+            $this->step('文件已覆盖（保留 .env / runtime / uploads 等）');
+
+            $this->runMigrations($src, $currentVersion, $target);
+            $this->step('数据库增量脚本执行完成');
+
+            $this->writeVersion($target);
+            $this->step('版本号已更新为 v' . $target);
+
+            $this->clearCache();
+            $this->step('缓存已清理');
+
+            $this->cleanup();
+
+            return [
+                'code'    => 0,
+                'message' => '已升级到 v' . $target,
+                'data'    => [
+                    'from'    => $currentVersion,
+                    'to'      => $target,
+                    'steps'   => $this->log,
+                    'backup'  => [
+                        'code' => $this->codeBackup ? basename($this->codeBackup) : '',
+                        'db'   => $this->dbBackup ? basename($this->dbBackup) : '',
+                    ],
+                ],
+            ];
+        } catch (Throwable $e) {
+            $rollback = $this->rollback();
+
+            return [
+                'code'    => 1,
+                'message' => '升级失败：' . $e->getMessage(),
+                'data'    => [
+                    'steps'    => $this->log,
+                    'rollback' => $rollback,
+                ],
+            ];
+        }
+    }
+
+    // ------------------------------------------------------------------ 步骤
+
+    private function preflight(): void
+    {
+        if (!function_exists('curl_init')) {
+            throw new \RuntimeException('缺少 curl 扩展');
+        }
+        if (!class_exists(PharData::class)) {
+            throw new \RuntimeException('缺少 phar 扩展（无法解压 tar.gz）');
+        }
+        if (!class_exists(ZipArchive::class)) {
+            throw new \RuntimeException('缺少 zip 扩展（无法备份代码）');
+        }
+
+        foreach (['', 'app', 'config', 'route', 'view', 'public', 'vendor', 'install', 'runtime'] as $dir) {
+            $path = $this->root . $dir;
+            if (!is_dir($path) || !is_writable($path)) {
+                throw new \RuntimeException('目录不可写：' . ($dir === '' ? '项目根目录' : $dir) . '（需要给 PHP 运行用户写权限）');
+            }
+        }
+
+        $free = @disk_free_space($this->root);
+        if ($free !== false && $free < 300 * 1024 * 1024) {
+            throw new \RuntimeException('磁盘剩余空间不足 300MB，无法安全升级');
+        }
+    }
+
+    private function download(string $url, string $version): string
+    {
+        if (!preg_match('~^https://(github\.com|objects\.githubusercontent\.com)/~i', $url)) {
+            throw new \RuntimeException('安装包地址不在允许的域名内（github.com / objects.githubusercontent.com）');
+        }
+
+        $this->ensureDir($this->workDir);
+        $file = $this->workDir . DIRECTORY_SEPARATOR . 'package.tar.gz';
+
+        $fp = fopen($file, 'wb');
+        if (!$fp) {
+            throw new \RuntimeException('无法创建下载文件');
+        }
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_FILE           => $fp,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS      => 5,
+            CURLOPT_TIMEOUT        => 300,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_USERAGENT      => 'Finally-Blog-Updater/' . $version,
+        ]);
+
+        $ok   = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err  = curl_error($ch);
+        curl_close($ch);
+        fclose($fp);
+
+        if ($ok === false || $code !== 200) {
+            @unlink($file);
+            throw new \RuntimeException('下载失败（HTTP ' . $code . '）' . ($err ? '：' . $err : ''));
+        }
+
+        if (filesize($file) < 1024) {
+            @unlink($file);
+            throw new \RuntimeException('下载的安装包异常（体积过小）');
+        }
+
+        return $file;
+    }
+
+    private function verify(string $file, string $sha256): void
+    {
+        if ($sha256 === '') {
+            throw new \RuntimeException('version.json 没有提供 sha256，出于安全考虑中止升级');
+        }
+
+        $actual = hash_file('sha256', $file);
+
+        if (!hash_equals($sha256, (string)$actual)) {
+            @unlink($file);
+            throw new \RuntimeException('SHA256 校验不通过，安装包可能已损坏或被篡改');
+        }
+    }
+
+    // ------------------------------------------------------------------ 备份
+
+    private function backupDatabase(): void
+    {
+        $dir = $this->backupDir();
+        $this->dbBackup = $dir . DIRECTORY_SEPARATOR . 'database.sql';
+
+        $sql = "-- Finally Blog 升级备份 " . date('Y-m-d H:i:s') . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n";
+
+        foreach (Db::query('SHOW TABLES') as $row) {
+            $table = (string)array_values($row)[0];
+
+            $create = Db::query('SHOW CREATE TABLE `' . $table . '`');
+            $sql   .= "\nDROP TABLE IF EXISTS `{$table}`;\n" . array_values($create[0])[1] . ";\n";
+
+            $rows = Db::query('SELECT * FROM `' . $table . '`');
+
+            foreach ($rows as $record) {
+                $cols = array_map(static fn($c) => '`' . $c . '`', array_keys($record));
+                $vals = array_map(static function ($v) {
+                    if ($v === null) {
+                        return 'NULL';
+                    }
+
+                    return "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], (string)$v) . "'";
+                }, array_values($record));
+
+                $sql .= 'INSERT INTO `' . $table . '` (' . implode(',', $cols) . ') VALUES (' . implode(',', $vals) . ");\n";
+            }
+        }
+
+        $sql .= "\nSET FOREIGN_KEY_CHECKS=1;\n";
+
+        if (file_put_contents($this->dbBackup, $sql) === false) {
+            throw new \RuntimeException('数据库备份写入失败');
+        }
+    }
+
+    private function backupCode(): void
+    {
+        $dir = $this->backupDir();
+        $this->codeBackup = $dir . DIRECTORY_SEPARATOR . 'code.zip';
+
+        $zip = new ZipArchive();
+        if ($zip->open($this->codeBackup, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('无法创建代码备份');
+        }
+
+        foreach (['app', 'config', 'route', 'view', 'public', 'vendor', 'install', 'extend', 'think'] as $item) {
+            $path = $this->root . $item;
+
+            if (is_file($path)) {
+                $zip->addFile($path, $item);
+                continue;
+            }
+            if (!is_dir($path)) {
+                continue;
+            }
+
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($path, RecursiveDirectoryIterator::SKIP_DOTS)
+            );
+
+            foreach ($iterator as $file) {
+                $abs = str_replace('\\', '/', $file->getPathname());
+                $rel = ltrim(str_replace(str_replace('\\', '/', $this->root), '', $abs), '/');
+
+                if ($this->isKept($rel)) {
+                    continue;
+                }
+
+                $zip->addFile($abs, $rel);
+            }
+        }
+
+        $zip->close();
+    }
+
+    // ------------------------------------------------------------------ 覆盖
+
+    private function extract(string $file): string
+    {
+        $dir = $this->workDir . DIRECTORY_SEPARATOR . 'src';
+        $this->ensureDir($dir);
+
+        try {
+            $phar = new PharData($file);
+            $phar->extractTo($dir, null, true);
+        } catch (Throwable $e) {
+            throw new \RuntimeException('解压失败：' . $e->getMessage());
+        }
+
+        return $dir;
+    }
+
+    private function copyTree(string $src): void
+    {
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($src, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+
+        $srcLen = strlen($src) + 1;
+
+        foreach ($iterator as $item) {
+            $rel = str_replace('\\', '/', substr($item->getPathname(), $srcLen));
+
+            if ($rel === '' || $this->isKept($rel)) {
+                continue;
+            }
+
+            $dest = $this->root . str_replace('/', DIRECTORY_SEPARATOR, $rel);
+
+            if ($item->isDir()) {
+                $this->ensureDir($dest);
+                continue;
+            }
+
+            $this->ensureDir(dirname($dest));
+
+            // 先写临时文件再改名，单个文件级别原子替换
+            $tmpFile = $dest . '.new';
+
+            if (!@copy($item->getPathname(), $tmpFile)) {
+                throw new \RuntimeException('写入失败：' . $rel . '（PHP 运行用户对目录没有写权限）');
+            }
+
+            @chmod($tmpFile, 0664);
+
+            if (!@rename($tmpFile, $dest)) {
+                @unlink($tmpFile);
+                throw new \RuntimeException('替换失败：' . $rel);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 迁移
+
+    private function runMigrations(string $src, string $from, string $to): void
+    {
+        $this->ensureMigrationsTable();
+
+        $dir = $src . DIRECTORY_SEPARATOR . 'migrations';
+
+        if (!is_dir($dir)) {
+            return;
+        }
+
+        $files = glob($dir . DIRECTORY_SEPARATOR . '*.sql') ?: [];
+        $items = [];
+
+        foreach ($files as $file) {
+            $version = basename($file, '.sql');
+
+            if (!version_compare($version, $from, '>') || version_compare($version, $to, '>')) {
+                continue;
+            }
+
+            $items[$version] = $file;
+        }
+
+        uksort($items, 'version_compare');
+
+        foreach ($items as $version => $file) {
+            $exists = Db::name('migrations')->where('version', $version)->find();
+
+            if ($exists) {
+                continue;
+            }
+
+            $sql     = (string)file_get_contents($file);
+            $this->dbTouched = true;
+
+            foreach ($this->splitSql($sql) as $statement) {
+                try {
+                    Db::execute($statement);
+                } catch (Throwable $e) {
+                    if (!$this->isIgnorableSqlError($e)) {
+                        throw new \RuntimeException('执行 ' . $version . '.sql 失败：' . $e->getMessage());
+                    }
+                }
+            }
+
+            Db::name('migrations')->insert([
+                'version'     => $version,
+                'filename'    => basename($file),
+                'checksum'    => md5_file($file),
+                'executed_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            $this->step('已执行数据库脚本：' . basename($file));
+        }
+    }
+
+    private function ensureMigrationsTable(): void
+    {
+        try {
+            Db::execute('CREATE TABLE IF NOT EXISTS `' . config('database.connections.mysql.prefix', '') . 'migrations` (
+                `id` int unsigned NOT NULL AUTO_INCREMENT,
+                `version` varchar(20) NOT NULL,
+                `filename` varchar(120) NOT NULL DEFAULT \'\',
+                `checksum` char(32) NOT NULL DEFAULT \'\',
+                `executed_at` datetime DEFAULT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uk_version` (`version`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        } catch (Throwable $e) {
+            // 已经存在等情况忽略
+        }
+    }
+
+    /** 简单拆分 SQL 语句（去掉注释、按分号切） */
+    private function splitSql(string $sql): array
+    {
+        $sql = preg_replace('/^\s*--.*$/m', '', $sql) ?? '';
+        $sql = preg_replace('/^\s*#.*$/m', '', $sql) ?? '';
+
+        $parts = array_map('trim', explode(';', $sql));
+
+        return array_values(array_filter($parts, static fn($s) => $s !== ''));
+    }
+
+    private function isIgnorableSqlError(Throwable $e): bool
+    {
+        $code = (int)($e->getCode() ?? 0);
+        $msg  = (string)$e->getMessage();
+
+        if (in_array($code, self::IGNORABLE_SQL_ERRORS, true)) {
+            return true;
+        }
+
+        foreach (['Duplicate column', 'already exists', "Can't DROP", 'check that column/key exists'] as $needle) {
+            if (stripos($msg, $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // ------------------------------------------------------------------ 收尾
+
+    private function writeVersion(string $version): void
+    {
+        $file = $this->root . 'config' . DIRECTORY_SEPARATOR . 'version.php';
+        $text = (string)file_get_contents($file);
+
+        $new = preg_replace("/'version'\s*=>\s*'[^']*'/", "'version' => '" . $version . "'", $text, 1);
+
+        if ($new === null || $new === $text) {
+            throw new \RuntimeException('写入版本号失败');
+        }
+
+        if (file_put_contents($file, $new) === false) {
+            throw new \RuntimeException('写入版本号失败（config 目录不可写）');
+        }
+    }
+
+    private function clearCache(): void
+    {
+        foreach (['cache', 'temp'] as $dir) {
+            $path = $this->root . 'runtime' . DIRECTORY_SEPARATOR . $dir;
+            $this->removeDir($path);
+            $this->ensureDir($path);
+        }
+
+        Cache::clear();
+
+        if (function_exists('opcache_reset')) {
+            @opcache_reset();
+        }
+    }
+
+    private function cleanup(): void
+    {
+        $this->removeDir($this->workDir);
+    }
+
+    // ------------------------------------------------------------------ 回滚
+
+    private function rollback(): array
+    {
+        $result = ['code' => false, 'db' => false, 'message' => ''];
+
+        try {
+            if ($this->codeBackup && is_file($this->codeBackup)) {
+                $zip = new ZipArchive();
+                if ($zip->open($this->codeBackup) === true) {
+                    $zip->extractTo($this->root);
+                    $zip->close();
+                    $result['code'] = true;
+                }
+            }
+        } catch (Throwable $e) {
+            $result['message'] .= '代码回滚失败：' . $e->getMessage() . '；';
+        }
+
+        try {
+            if ($this->dbBackup && is_file($this->dbBackup) && $this->dbTouched) {
+                Db::execute('SET FOREIGN_KEY_CHECKS=0');
+                foreach ($this->splitSql((string)file_get_contents($this->dbBackup)) as $statement) {
+                    try {
+                        Db::execute($statement);
+                    } catch (Throwable $ignored) {
+                        // 逐条容错，尽量还原
+                    }
+                }
+                Db::execute('SET FOREIGN_KEY_CHECKS=1');
+                $result['db'] = true;
+            }
+        } catch (Throwable $e) {
+            $result['message'] .= '数据库回滚失败：' . $e->getMessage() . '；';
+        }
+
+        $this->clearCache();
+
+        if ($result['message'] === '') {
+            $result['message'] = '已尝试回滚（代码' . ($result['code'] ? '已还原' : '未备份') . '、数据库' . ($result['db'] ? '已还原' : '未改动') . '）';
+        }
+
+        return $result;
+    }
+
+    // ------------------------------------------------------------------ 工具
+
+    private function isKept(string $rel): bool
+    {
+        $rel = str_replace('\\', '/', $rel);
+
+        foreach (self::KEEP as $keep) {
+            if ($rel === $keep || str_starts_with($rel, $keep . '/')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function ensureDir(string $dir): void
+    {
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new \RuntimeException('创建目录失败：' . $dir);
+        }
+    }
+
+    private function backupDir(): string
+    {
+        $dir = $this->root . 'runtime' . DIRECTORY_SEPARATOR . 'backup' . DIRECTORY_SEPARATOR . 'upgrade-' . date('YmdHis');
+        $this->ensureDir($dir);
+
+        return $dir;
+    }
+
+    private function removeDir(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+
+        $items = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+
+        foreach ($items as $item) {
+            $item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+        }
+
+        @rmdir($dir);
+    }
+
+    private function step(string $message): void
+    {
+        $this->log[] = $message;
+    }
+}

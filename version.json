@@ -1,11 +1,18 @@
 {
-  "name": "finally-blog",
-  "version": "1.8.0",
-  "released_at": "2026-12-01",
-  "repo": "https://github.com/pjaxcn/finally-blog",
-  "release_url": "https://github.com/pjaxcn/finally-blog/releases/latest",
-  "changelog": [
-    "版本号更新到 1.8.0，用于验证「检查更新 → 下载 → 覆盖」流程",
-    "其他功能与 1.0.2 一致"
-  ]
+    "name":  "finally-blog",
+    "version":  "1.8.1",
+    "released_at":  "2026-12-01",
+    "repo":  "https://github.com/pjaxcn/finally-blog",
+    "release_url":  "https://github.com/pjaxcn/finally-blog/releases/latest",
+    "package":  "https://github.com/pjaxcn/finally-blog/releases/download/v1.8.1/finally-blog-install-1.8.1.tar.gz",
+    "sha256":  "249e26cc385fea4c91d6a227bd15062c8ebe45ff967dba244113c1edc6d2d19c",
+    "size":  770291,
+    "min_version":  "1.0.0",
+    "migrations":  [
+                       "1.8.1.sql"
+                   ],
+    "changelog":  [
+                      "版本号更新到 1.8.0，用于验证「检查更新 → 下载 → 覆盖」流程",
+                      "其他功能与 1.0.2 一致"
+                  ]
 }

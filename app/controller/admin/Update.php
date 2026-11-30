@@ -2,6 +2,7 @@
 
 namespace app\controller\admin;
 
+use app\service\Updater;
 use think\facade\Cache;
 
 /**
@@ -64,6 +65,10 @@ class Update extends Base
             ]);
         }
 
+        $hasUpdate = version_compare($latest, $current, '>');
+        $minFrom   = (string)($data['min_version'] ?? '');
+        $blocked   = $hasUpdate && $minFrom !== '' && version_compare($current, $minFrom, '<');
+
         return json([
             'code'    => 0,
             'message' => 'ok',
@@ -72,27 +77,62 @@ class Update extends Base
                 'repo'        => $owner . '/' . $name,
                 'current'     => $current,
                 'latest'      => $latest,
-                'has_update'  => version_compare($latest, $current, '>'),
+                'has_update'  => $hasUpdate,
                 'released_at' => (string)($data['released_at'] ?? ''),
                 'changelog'   => array_values((array)($data['changelog'] ?? [])),
                 'notes'       => (string)($data['notes'] ?? ''),
                 'release_url' => (string)(config('version.releases') ?: "https://github.com/{$owner}/{$name}/releases/latest"),
+                'size'        => (int)($data['size'] ?? 0),
+                // 自动更新需要的字段
+                'package'     => (string)($data['package'] ?? ''),
+                'sha256'      => (string)($data['sha256'] ?? ''),
+                'min_version' => $minFrom,
+                'blocked'     => $blocked,
+                'can_update'  => $hasUpdate && !$blocked
+                    && !empty($data['package'])
+                    && !empty($data['sha256']),
                 'checked_at'  => date('Y-m-d H:i:s'),
             ],
         ]);
     }
 
-    /** 自动升级（占位，暂未开放） */
+    /** 执行自动升级：下载 → 校验 → 备份 → 覆盖 → 跑 SQL → 清缓存（失败自动回滚） */
     public function apply()
     {
         if (!$this->can('setting.edit')) {
             return $this->deny();
         }
 
-        return json([
-            'code'    => 1,
-            'message' => '自动升级还没开放，请到 Releases 下载安装包手动覆盖',
-        ]);
+        if (!csrf_check()) {
+            return json(['code' => 1, 'message' => '页面已过期，请刷新后重试']);
+        }
+
+        @set_time_limit(0);
+        ignore_user_abort(true);
+
+        $current = app_version();
+        $repo    = (string)config('version.repo');
+
+        if (!preg_match('~github\.com[/:]([\w.\-]+)/([\w.\-]+?)(?:\.git)?/?$~i', $repo, $m)) {
+            return json(['code' => 1, 'message' => '程序里没有配置有效的仓库地址']);
+        }
+
+        $raw = $this->versionFile($m[1], $m[2]);
+
+        if ($raw === null) {
+            return json(['code' => 1, 'message' => '读取 version.json 失败，无法升级']);
+        }
+
+        $meta = json_decode($raw, true);
+
+        if (!is_array($meta)) {
+            return json(['code' => 1, 'message' => 'version.json 格式不正确']);
+        }
+
+        // 升级完要让下次检查重新拉取
+        Cache::delete('pjax_gh_version_' . md5($m[1] . '/' . $m[2]));
+
+        return json((new Updater())->run($meta, $current));
     }
 
     /** 读取仓库根目录的 version.json（公开仓库走 raw，带缓存） */
